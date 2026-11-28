@@ -1,5 +1,5 @@
 import React from "react";
-import { AbsoluteFill, Series, interpolate, staticFile, useCurrentFrame } from "remotion";
+import { AbsoluteFill, Series, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { Audio } from "@remotion/media";
 import { Son } from "../composants/Son";
 import { Accroche } from "./scenes/Accroche";
@@ -33,19 +33,21 @@ export const ORDRE_PROMO: { cle: keyof typeof DUREES_PROMO; C: React.FC }[] = [
   { cle: "appel", C: Appel },
 ];
 
-const DEBUTS = ORDRE_PROMO.reduce<number[]>((acc, _, i) => [...acc, i === 0 ? 0 : acc[i - 1] + DUREES_PROMO[ORDRE_PROMO[i - 1].cle]], []);
-const VOLETS = ["revelation", "serveuse", "fonctionnalites", "personnalisation", "offre", "distance", "resultats", "appel"].map(
+export const DEBUTS = ORDRE_PROMO.reduce<number[]>((acc, _, i) => [...acc, i === 0 ? 0 : acc[i - 1] + DUREES_PROMO[ORDRE_PROMO[i - 1].cle]], []);
+export const VOLETS = ["revelation", "serveuse", "fonctionnalites", "personnalisation", "offre", "distance", "resultats", "appel"].map(
   (c) => DEBUTS[ORDRE_PROMO.findIndex((o) => o.cle === c)],
 );
 
 /** Volet diagonal aux couleurs de la marque, qui masque la coupe. */
-const Volet: React.FC<{ f: number; coupe: number }> = ({ f, coupe }) => {
+export const Volet: React.FC<{ f: number; coupe: number }> = ({ f, coupe }) => {
+  const { width: W, height: H } = useVideoConfig();
   if (f < coupe - 12 || f > coupe + 14) return null;
+  const largeur = W + H * 0.33 + 600;
   const couche = (decalage: number, couleur: string) => {
-    const x = interpolate(f, [coupe - 12 + decalage, coupe + 12 + decalage], [-3200, 2100], {
+    const x = interpolate(f, [coupe - 12 + decalage, coupe + 12 + decalage], [-largeur - H * 0.17 - 200, W + H * 0.17 + 180], {
       extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
     });
-    return <div style={{ position: "absolute", top: -200, left: x, width: 3000, height: 1480, background: couleur, transform: "skewX(-18deg)" }} />;
+    return <div style={{ position: "absolute", top: -200, left: x, width: largeur, height: H + 400, background: couleur, transform: "skewX(-18deg)" }} />;
   };
   return (
     <AbsoluteFill style={{ pointerEvents: "none" }}>
@@ -69,10 +71,14 @@ export const Promo: React.FC = () => {
       </Series>
       {VOLETS.map((v) => <Volet key={v} f={f} coupe={v} />)}
       {VOLETS.map((v) => <Son key={`s${v}`} nom="whoosh" a={v - 12} volume={0.4} />)}
+      <MusiquePromo />
+    </AbsoluteFill>
+  );
+};
+
+export const MusiquePromo: React.FC = () => (
       <Audio
         src={staticFile("audio/musique-promo.wav")}
         volume={(fr) => interpolate(fr, [0, 10, DUREE_PROMO - 50, DUREE_PROMO], [0, 0.8, 0.8, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })}
       />
-    </AbsoluteFill>
-  );
-};
+);

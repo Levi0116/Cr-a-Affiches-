@@ -1,6 +1,7 @@
 import React from "react";
 import { AbsoluteFill, interpolate, useCurrentFrame } from "remotion";
 import { Icone } from "../../composants/Icone";
+import { useFormat } from "../../composants/Format";
 import { Son } from "../../composants/Son";
 import { FondMarque } from "../composants/Logo";
 import { DUREES_PROMO, IC, P, TEXTE, TITRE, entre, ressort } from "../theme";
@@ -20,9 +21,10 @@ const VILLES = [
 /** « 100 % à distance » : un globe, des liaisons depuis Abidjan vers le monde. */
 export const Distance: React.FC = () => {
   const f = useCurrentFrame();
-  const R = 300;
-  const cx = 1340;
-  const cy = 560;
+  const { portrait: V } = useFormat();
+  const R = V ? 360 : 300;
+  const cx = V ? 540 : 1340;
+  const cy = V ? 1310 : 560;
   const rot = -10 + f * 0.25; // rotation lente
   const projeter = (lon: number, lat: number) => {
     const l = ((lon + rot) * Math.PI) / 180;
@@ -35,7 +37,7 @@ export const Distance: React.FC = () => {
   return (
     <AbsoluteFill style={{ opacity: sortie }}>
       <FondMarque f={f} halo="#3B7BF2" lignes={false} />
-      <svg width="1920" height="1080" style={{ position: "absolute", inset: 0 }}>
+      <svg width={V ? 1080 : 1920} height={V ? 1920 : 1080} style={{ position: "absolute", inset: 0 }}>
         <defs>
           <radialGradient id="globe" cx="40%" cy="35%">
             <stop offset="0" stopColor="#2A4A8F" />
@@ -71,9 +73,9 @@ export const Distance: React.FC = () => {
         <circle cx={dep.x} cy={dep.y} r={14 + Math.sin(f / 5) * 3} fill={P.orange} stroke="#fff" strokeWidth={4} />
         <text x={dep.x - 20} y={dep.y + 46} fill={P.or} fontFamily={TITRE} fontWeight={800} fontSize={28}>Abidjan</text>
       </svg>
-      <div style={{ position: "absolute", left: 100, top: 150, width: 880 }}>
+      <div style={{ position: "absolute", left: V ? 70 : 100, top: V ? 170 : 150, width: V ? 940 : 880 }}>
         <div style={{ fontFamily: TEXTE, fontWeight: 700, fontSize: 32, letterSpacing: 8, color: P.or, opacity: entre(f, 2, 14) }}>OÙ QUE VOUS SOYEZ</div>
-        <div style={{ fontFamily: TITRE, fontWeight: 800, fontSize: 104, color: "#fff", lineHeight: 1.02, opacity: entre(f, 6, 14), transform: `translateY(${(1 - entre(f, 6, 14)) * 30}px)` }}>
+        <div style={{ fontFamily: TITRE, fontWeight: 800, fontSize: V ? 116 : 104, color: "#fff", lineHeight: 1.02, opacity: entre(f, 6, 14), transform: `translateY(${(1 - entre(f, 6, 14)) * 30}px)` }}>
           100 % <span style={{ color: P.orange }}>à distance.</span>
         </div>
         <div style={{ fontFamily: TEXTE, fontWeight: 600, fontSize: 42, color: P.creme, marginTop: 20, lineHeight: 1.3, opacity: entre(f, 20, 14) }}>

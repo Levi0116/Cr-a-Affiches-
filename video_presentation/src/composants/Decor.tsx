@@ -1,6 +1,7 @@
 import React from "react";
 import { AbsoluteFill, interpolate } from "remotion";
 import { C, TEXTE, TITRE, entre, ressort, easeOut } from "../theme";
+import { Habillage } from "./Format";
 import { Icone } from "./Icone";
 
 const hasard = (n: number) => {
@@ -233,18 +234,23 @@ export const TitreEtape: React.FC<{ f: number; numero: number; titre: string; fi
 };
 
 /** Légende en bas d'écran, mots qui apparaissent un à un. */
-export const Legende: React.FC<{ f: number; debut: number; fin: number; texte: string; accent?: string[]; clair?: boolean; y?: number }> = ({
-  f, debut, fin, texte, accent = [], clair = false, y = 930,
+type PropsLegende = { f: number; debut: number; fin: number; texte: string; accent?: string[]; clair?: boolean; y?: number };
+export const Legende: React.FC<PropsLegende> = (p) => (
+  <Habillage paysage={<CorpsLegende {...p} />} portrait={<CorpsLegende {...p} vertical />} />
+);
+
+const CorpsLegende: React.FC<PropsLegende & { vertical?: boolean }> = ({
+  f, debut, fin, texte, accent = [], clair = false, y = 930, vertical = false,
 }) => {
   if (f < debut || f > fin + 2) return null;
   const mots = texte.split(" ");
   const sortie = interpolate(f, [fin - 10, fin], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   return (
-    <div style={{ position: "absolute", left: 100, right: 100, top: y, display: "flex", justifyContent: "center", opacity: sortie }}>
+    <div style={{ position: "absolute", left: vertical ? 40 : 100, right: vertical ? 40 : 100, ...(vertical ? { bottom: 70 } : { top: y }), display: "flex", justifyContent: "center", opacity: sortie }}>
       <div style={{
-        padding: "22px 44px", borderRadius: 28, background: clair ? "rgba(255,255,255,0.94)" : "rgba(11,21,16,0.82)",
+        padding: vertical ? "22px 34px" : "22px 44px", borderRadius: 28, background: clair ? "rgba(255,255,255,0.94)" : "rgba(11,21,16,0.82)",
         border: `2px solid ${clair ? "rgba(11,58,28,0.12)" : "rgba(255,226,174,0.18)"}`, boxShadow: "0 24px 60px rgba(0,0,0,0.35)",
-        fontFamily: TEXTE, fontWeight: 600, fontSize: 46, color: clair ? C.texte : "#fff", textAlign: "center", lineHeight: 1.25,
+        fontFamily: TEXTE, fontWeight: 600, fontSize: vertical ? 44 : 46, color: clair ? C.texte : "#fff", textAlign: "center", lineHeight: 1.25,
       }}>
         {mots.map((m, i) => {
           const e = entre(f, debut + i * 2.2, 10);

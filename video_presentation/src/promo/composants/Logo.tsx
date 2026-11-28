@@ -1,5 +1,5 @@
 import React from "react";
-import { interpolate } from "remotion";
+import { interpolate, useVideoConfig } from "remotion";
 import { PRODUIT } from "../config";
 import { P, TITRE, ressort, entre } from "../theme";
 
@@ -60,26 +60,29 @@ export const LogoProduit: React.FC<{ f: number; debut?: number; taille?: number;
 };
 
 /** Fond « nuit » de marque avec halos et lignes diagonales animées. */
-export const FondMarque: React.FC<{ f: number; halo?: string; lignes?: boolean }> = ({ f, halo = P.orange, lignes = true }) => (
+export const FondMarque: React.FC<{ f: number; halo?: string; lignes?: boolean }> = ({ f, halo = P.orange, lignes = true }) => {
+  const { width: W, height: H } = useVideoConfig();
+  return (
   <div style={{ position: "absolute", inset: 0, background: `radial-gradient(ellipse 85% 75% at 50% 40%, ${P.nuit2} 0%, ${P.nuit} 72%)`, overflow: "hidden" }}>
     <div style={{
-      position: "absolute", width: 1300, height: 1300, left: 960 - 650 + Math.sin(f / 70) * 120, top: 380 - 650, borderRadius: "50%",
+      position: "absolute", width: 1300, height: 1300, left: W / 2 - 650 + Math.sin(f / 70) * 120, top: H * 0.35 - 650, borderRadius: "50%",
       background: `radial-gradient(circle, ${halo}40 0%, ${halo}00 62%)`,
     }} />
     <div style={{
-      position: "absolute", width: 900, height: 900, left: 1500 - 450, top: 900 - 450 + Math.cos(f / 60) * 60, borderRadius: "50%",
+      position: "absolute", width: 900, height: 900, left: W * 0.78 - 450, top: H * 0.83 - 450 + Math.cos(f / 60) * 60, borderRadius: "50%",
       background: `radial-gradient(circle, ${P.bleu}66 0%, ${P.bleu}00 65%)`,
     }} />
     {lignes && (
-      <svg width="1920" height="1080" style={{ position: "absolute", inset: 0, opacity: 0.08 }}>
+      <svg width={W} height={H} style={{ position: "absolute", inset: 0, opacity: 0.08 }}>
         {Array.from({ length: 18 }).map((_, i) => {
-          const x = ((i * 160 + f * 1.5) % 2880) - 480;
-          return <line key={i} x1={x} y1={1080} x2={x + 620} y2={0} stroke={P.creme} strokeWidth={i % 3 === 0 ? 3 : 1} />;
+          const x = ((i * 160 + f * 1.5) % 2880) - 480 - (H - 1080) * 0.57;
+          return <line key={i} x1={x} y1={H} x2={x + H * 0.574} y2={0} stroke={P.creme} strokeWidth={i % 3 === 0 ? 3 : 1} />;
         })}
       </svg>
     )}
   </div>
-);
+  );
+};
 
 /** Bandeau de texte style « pub » (mots qui claquent un à un). */
 export const TexteChoc: React.FC<{ f: number; debut: number; texte: string; taille?: number; accent?: string[]; couleur?: string; centre?: boolean }> = ({

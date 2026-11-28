@@ -3,6 +3,7 @@ import { AbsoluteFill, interpolate, useCurrentFrame } from "remotion";
 import { Bulle, CanapeAssise, CanapeDos, EtagereBar, SalleMaquis, TableResto, Vignette } from "../../composants/Decor";
 import { Icone } from "../../composants/Icone";
 import { Personnage } from "../../composants/Personnage";
+import { useFormat } from "../../composants/Format";
 import { Son } from "../../composants/Son";
 import { Papiers, PointsInterrogation, Salon } from "../../scenes/Probleme";
 import { Bandeau } from "../composants/Bandeau";
@@ -20,6 +21,7 @@ const Camera: React.FC<{ l: number; children: React.ReactNode; origine?: string 
 
 export const Probleme: React.FC = () => {
   const f = useCurrentFrame();
+  const { portrait: VP } = useFormat();
   const v = Math.min(3, Math.floor(f / V));
   const l = f - v * V;
   const recap = f >= RECAP;
@@ -102,10 +104,10 @@ export const Probleme: React.FC = () => {
       {recap && (
         <AbsoluteFill>
           <AbsoluteFill style={{ background: `radial-gradient(ellipse at 50% 40%, ${P.nuit2}, ${P.nuit})` }} />
-          <div style={{ position: "absolute", left: 0, right: 0, top: 150, textAlign: "center", fontFamily: TITRE, fontWeight: 800, fontSize: 96, color: "#fff", padding: "0 120px" }}>
+          <div style={{ position: "absolute", left: 0, right: 0, top: VP ? 300 : 150, textAlign: "center", fontFamily: TITRE, fontWeight: 800, fontSize: VP ? 92 : 96, lineHeight: 1.08, color: "#fff", padding: VP ? "0 70px" : "0 120px" }}>
             Chaque soir, <span style={{ color: P.rouge }}>du temps et de l'argent perdus.</span>
           </div>
-          <div style={{ position: "absolute", left: 160, right: 160, top: 420, display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 30 }}>
+          <div style={{ position: "absolute", left: VP ? 70 : 160, right: VP ? 70 : 160, top: VP ? 780 : 420, display: "grid", gridTemplateColumns: VP ? "repeat(2, 1fr)" : "repeat(4, 1fr)", gap: VP ? 36 : 30 }}>
             {[
               { t: "Commandes perdues", i: IC.ticket },
               { t: "Erreurs de caisse", i: IC.billets },
@@ -115,7 +117,7 @@ export const Probleme: React.FC = () => {
               const s = ressort(f, RECAP + 6 + k * 6, 12, 170);
               const tampon = ressort(f, RECAP + 30 + k * 4, 9, 260);
               return (
-                <div key={c.t} style={{ position: "relative", height: 300, borderRadius: 32, background: "rgba(255,255,255,0.06)", border: `2px solid ${P.rouge}55`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 24, transform: `scale(${s})`, opacity: Math.min(1, s) }}>
+                <div key={c.t} style={{ position: "relative", height: VP ? 400 : 300, borderRadius: 32, background: "rgba(255,255,255,0.06)", border: `2px solid ${P.rouge}55`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 24, transform: `scale(${s})`, opacity: Math.min(1, s) }}>
                   <Icone code={c.i} taille={96} couleur={P.creme} />
                   <div style={{ fontFamily: TEXTE, fontWeight: 700, fontSize: 40, color: "#fff", textAlign: "center", padding: "0 16px" }}>{c.t}</div>
                   <div style={{ position: "absolute", top: 16, right: 16, width: 70, height: 70, borderRadius: "50%", background: P.rouge, display: "flex", alignItems: "center", justifyContent: "center", transform: `scale(${2 - tampon}) rotate(${(1 - tampon) * 30}deg)`, opacity: Math.min(1, tampon * 1.5), fontFamily: TITRE, fontWeight: 800, fontSize: 44, color: "#fff" }}>✕</div>

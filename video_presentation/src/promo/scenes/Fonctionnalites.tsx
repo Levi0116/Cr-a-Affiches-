@@ -1,6 +1,7 @@
 import React from "react";
 import { AbsoluteFill, Img, interpolate, staticFile, useCurrentFrame } from "remotion";
 import { Icone } from "../../composants/Icone";
+import { useFormat } from "../../composants/Format";
 import { Son } from "../../composants/Son";
 import { FondMarque } from "../composants/Logo";
 import { DUREES_PROMO, IC, P, TEXTE, TITRE, entre, ressort } from "../theme";
@@ -25,6 +26,7 @@ const COULEURS = [P.orange, P.vert, "#3B7BF2", P.or];
 
 export const Fonctionnalites: React.FC = () => {
   const f = useCurrentFrame();
+  const { portrait: V } = useFormat();
   const sortie = interpolate(f, [D - 16, D], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const projecteur = interpolate(f, [150, 290], [-1, 13], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   return (
@@ -39,18 +41,18 @@ export const Fonctionnalites: React.FC = () => {
       </div>
       <AbsoluteFill style={{ background: `radial-gradient(ellipse 70% 60% at 50% 55%, ${P.nuit}55, ${P.nuit}F0)` }} />
       <AbsoluteFill style={{ transform: `scale(${1 + sortie * 0.08})`, opacity: 1 - sortie }}>
-        <div style={{ position: "absolute", left: 0, right: 0, top: 90, textAlign: "center", opacity: entre(f, 2, 16) }}>
+        <div style={{ position: "absolute", left: 0, right: 0, top: V ? 150 : 90, textAlign: "center", padding: V ? "0 60px" : 0, opacity: entre(f, 2, 16) }}>
           <div style={{ fontFamily: TEXTE, fontWeight: 700, fontSize: 32, letterSpacing: 8, color: P.or }}>TOUT EST INCLUS</div>
-          <div style={{ fontFamily: TITRE, fontWeight: 800, fontSize: 92, color: "#fff" }}>Tout ce qu'il faut pour le service</div>
+          <div style={{ fontFamily: TITRE, fontWeight: 800, fontSize: V ? 88 : 92, lineHeight: 1.08, color: "#fff" }}>Tout ce qu'il faut pour le service</div>
         </div>
-        <div style={{ position: "absolute", left: 110, right: 110, top: 320, display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 22 }}>
+        <div style={{ position: "absolute", left: V ? 50 : 110, right: V ? 50 : 110, top: V ? 520 : 320, display: "grid", gridTemplateColumns: V ? "repeat(2, 1fr)" : "repeat(4, 1fr)", gap: V ? 20 : 22 }}>
           {CARTES.map((c, i) => {
             const s = ressort(f, 20 + i * 7, 12, 140);
             const lum = Math.max(0, 1 - Math.abs(projecteur - i) / 1.2);
             const coul = COULEURS[i % COULEURS.length];
             return (
               <div key={c.t} style={{
-                height: 196, borderRadius: 28, padding: "24px 26px", display: "flex", alignItems: "center", gap: 20,
+                height: V ? 186 : 196, borderRadius: 28, padding: V ? "22px 22px" : "24px 26px", display: "flex", alignItems: "center", gap: 20,
                 background: `linear-gradient(150deg, rgba(255,255,255,${0.09 + lum * 0.08}), rgba(255,255,255,0.03))`,
                 border: `2px solid ${lum > 0.1 ? coul : "rgba(255,246,232,0.14)"}`, boxShadow: lum > 0.1 ? `0 0 ${46 * lum}px ${coul}99` : "0 18px 36px rgba(0,0,0,0.3)",
                 transform: `translateY(${(1 - s) * 120 - lum * 12}px) scale(${0.85 + 0.15 * Math.min(1, s)})`, opacity: Math.min(1, s * 1.5),
