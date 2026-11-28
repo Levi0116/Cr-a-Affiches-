@@ -3,7 +3,9 @@ import { AbsoluteFill, interpolate, useCurrentFrame } from "remotion";
 import { EtagereBar, Legende, SalleMaquis, Vignette } from "../../composants/Decor";
 import { Icone } from "../../composants/Icone";
 import { Son } from "../../composants/Son";
+import { useFormat } from "../../composants/Format";
 import { EtapeDemo } from "../composants/Bandeau";
+import { MaquisPortrait } from "../composants/FondPortrait";
 import { DUREES_PROMO, IC, P, TEXTE, TITRE, entre, ressort } from "../theme";
 const C = { libre: P.vert, orange: P.orange, vert: P.nuit2, occupee: "#E39A0E", accentLumiere: P.or, texte: P.texte };
 
@@ -13,6 +15,7 @@ const ALERTE = 112;
 
 export const Stock: React.FC = () => {
   const f = useCurrentFrame();
+  const { portrait: V } = useFormat();
   const carte = ressort(f, 14, 13, 120);
   const nb = 48 - RETRAITS.filter((r) => f >= r + 6).length;
   const jauge = interpolate(f, [RETRAITS[0], RETRAITS[2] + 12], [48 / 60, 45 / 60], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
@@ -22,9 +25,9 @@ export const Stock: React.FC = () => {
 
   return (
     <AbsoluteFill style={{ overflow: "hidden", opacity: sortie }}>
-      <SalleMaquis f={f} teinte={0.35} />
+      {V ? <MaquisPortrait f={f} teinte={0.35} /> : <SalleMaquis f={f} teinte={0.35} />}
       {/* Étagère : trois bouteilles de la première rangée partent */}
-      <div style={{ position: "absolute", left: 110, top: 380, transform: "scale(1.15)", transformOrigin: "0 0" }}>
+      <div style={{ position: "absolute", left: V ? 90 : 110, top: V ? 420 : 380, transform: "scale(1.15)", transformOrigin: "0 0" }}>
         <EtagereBar x={0} y={0} largeur={720} masquees={(i) => {
           const k = [0, 1, 2].indexOf(i);
           if (k < 0) return 1;
@@ -35,13 +38,13 @@ export const Stock: React.FC = () => {
         if (f < r) return null;
         const t = f - r;
         return (
-          <div key={k} style={{ position: "absolute", left: 160 + k * 74, top: 380 - t * 2.4, fontFamily: TITRE, fontWeight: 800, fontSize: 60, color: C.orange, opacity: interpolate(t, [0, 6, 26, 34], [0, 1, 1, 0], { extrapolateRight: "clamp" }), textShadow: "0 6px 20px rgba(0,0,0,0.5)" }}>−1</div>
+          <div key={k} style={{ position: "absolute", left: (V ? 140 : 160) + k * 74, top: (V ? 420 : 380) - t * 2.4, fontFamily: TITRE, fontWeight: 800, fontSize: 60, color: C.orange, opacity: interpolate(t, [0, 6, 26, 34], [0, 1, 1, 0], { extrapolateRight: "clamp" }), textShadow: "0 6px 20px rgba(0,0,0,0.5)" }}>−1</div>
         );
       })}
 
       {/* Carte article */}
       <div style={{
-        position: "absolute", left: 1010, top: 360, width: 800, padding: 44, borderRadius: 40, background: "#FFFDF7",
+        position: "absolute", left: V ? 60 : 1010, top: V ? 1170 : 360, width: V ? 872 : 800, padding: 44, borderRadius: 40, background: "#FFFDF7",
         boxShadow: "0 40px 90px rgba(0,0,0,0.45)", transform: `translateY(${(1 - carte) * 120}px) scale(${0.9 + 0.1 * carte})`, opacity: Math.min(1, carte * 1.5),
       }}>
         <div style={{ display: "flex", alignItems: "center", gap: 24 }}>
@@ -68,7 +71,7 @@ export const Stock: React.FC = () => {
       {/* Alerte stock bas */}
       {f >= ALERTE && (
         <div style={{
-          position: "absolute", left: 1010, top: 130, width: 800, display: "flex", alignItems: "center", gap: 26, padding: "26px 34px", borderRadius: 30,
+          position: "absolute", left: V ? 60 : 1010, top: V ? 930 : 130, width: V ? 892 : 800, display: "flex", alignItems: "center", gap: 26, padding: "26px 34px", borderRadius: 30,
           background: C.vert, border: `3px solid ${C.occupee}`, boxShadow: `0 30px 70px rgba(0,0,0,0.5), 0 0 50px ${C.occupee}66`,
           transform: `translateY(${(1 - alerte) * -200}px)`, opacity: Math.min(1, alerte * 1.4),
         }}>

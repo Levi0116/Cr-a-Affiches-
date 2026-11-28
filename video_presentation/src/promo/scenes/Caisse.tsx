@@ -5,7 +5,9 @@ import { Legende, SalleMaquis, Vignette } from "../../composants/Decor";
 import { Icone } from "../../composants/Icone";
 import { Personnage } from "../../composants/Personnage";
 import { Son } from "../../composants/Son";
+import { useFormat } from "../../composants/Format";
 import { EtapeDemo } from "../composants/Bandeau";
+import { MaquisPortrait } from "../composants/FondPortrait";
 import { DUREES_PROMO, IC, P, TEXTE, TITRE, milliers, ressort } from "../theme";
 const C = { libre: P.vert, orange: P.orange, vert: P.nuit2, accentLumiere: P.or, creme: P.creme };
 
@@ -19,7 +21,7 @@ const TICKET = 228;
 const TIROIR = 292;
 
 /** Imprimante thermique et ticket qui sort. */
-const Imprimante: React.FC<{ f: number }> = ({ f }) => {
+const Imprimante: React.FC<{ f: number; x?: number; y?: number }> = ({ f, x = 1150, y = 610 }) => {
   const sortie = interpolate(f, [TICKET, TICKET + 50], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const vibre = f > TICKET && f < TICKET + 50 ? Math.sin(f * 3) * 1.5 : 0;
   const lignes = [
@@ -32,7 +34,7 @@ const Imprimante: React.FC<{ f: number }> = ({ f }) => {
     ["Merci !", "c"],
   ];
   return (
-    <div style={{ position: "absolute", left: 1150, top: 610, transform: `translateX(${vibre}px)` }}>
+    <div style={{ position: "absolute", left: x, top: y, transform: `translateX(${vibre}px)` }}>
       {/* Ticket */}
       <div style={{ position: "absolute", left: 40, top: 30 - sortie * 300, width: 240, height: 310 * sortie + 10, overflow: "hidden", background: "#FFFDF7", boxShadow: "0 10px 30px rgba(0,0,0,0.3)", borderRadius: 4 }}>
         <div style={{ position: "absolute", left: 0, right: 0, top: 0, padding: 16, fontFamily: "monospace", fontSize: 15, color: "#222", lineHeight: 1.7 }}>
@@ -50,7 +52,9 @@ const Imprimante: React.FC<{ f: number }> = ({ f }) => {
   );
 };
 
-export const Caisse: React.FC = () => {
+export const Caisse: React.FC = () => (useFormat().portrait ? <CaissePortrait /> : <CaissePaysage />);
+
+const CaissePaysage: React.FC = () => {
   const f = useCurrentFrame();
   const notif = ressort(f, ARRIVEE, 10, 170);
   const loupe = ressort(f, LOUPE, 12, 150);
@@ -72,11 +76,37 @@ export const Caisse: React.FC = () => {
         <Imprimante f={f} />
         <div style={{ position: "absolute", left: 120, top: 330 }}>
           <Ordinateur f={f} largeur={900} style={{ position: "relative" }}
-            plans={[
+            plans={PLANS}
+            dessus={<DessusCaisse f={f} notif={notif} loupe={loupe} loupeSortie={loupeSortie} tampon={tampon} />}
+          />
+        </div>
+      </AbsoluteFill>
+      <Paquet f={f} debut={-12} duree={40} de={[-120, 420]} a={[260, 520]} icone={<Icone code={IC.ticket} taille={56} couleur="#fff" />} />
+
+      <Compteur f={f} x={1110} y={150} />
+      <EtapeDemo f={f} numero={2} titre="La caisse encaisse sans erreur" fin={TIROIR - 8} />
+      <Legende f={f} debut={ENCAISSER + 6} fin={D - 6} texte="Monnaie calculée, facture numérotée, ticket imprimé." accent={["calculée,", "numérotée,", "imprimé."]} y={950} />
+      <Vignette />
+
+      <Son nom="notification" a={ARRIVEE} volume={0.6} />
+      <Son nom="clic" a={104} />
+      <Son nom="whoosh-court" a={ENCAISSER} volume={0.3} />
+      <Son nom="pop" a={LOUPE} volume={0.5} />
+      <Son nom="clic" a={VALIDER} />
+      <Son nom="tampon" a={TAMPON} volume={0.8} />
+      <Son nom="imprimante" a={TICKET} volume={0.55} />
+      <Son nom="tiroir-caisse" a={TIROIR} volume={0.7} />
+    </AbsoluteFill>
+  );
+};
+
+const PLANS = [
               { src: "promo/ecrans/caisse", debut: 0 },
               { src: "promo/ecrans/encaissement", debut: ENCAISSER },
-            ]}
-            dessus={
+];
+
+const DessusCaisse: React.FC<{ f: number; notif: number; loupe: number; loupeSortie: number; tampon: number }> = ({ f, notif, loupe, loupeSortie, tampon }) => (
+
               <>
                 {f >= ARRIVEE && f < ENCAISSER + 10 && (
                   <div style={{ position: "absolute", left: "1%", top: "17.5%", width: "25.5%", height: "57%", borderRadius: 14, border: `5px solid ${C.orange}`, transform: `scale(${0.9 + notif * 0.1})`, opacity: notif * (0.6 + 0.4 * Math.sin(f / 4)), boxShadow: `0 0 30px ${C.orange}` }} />
@@ -110,26 +140,52 @@ export const Caisse: React.FC = () => {
                   }}>PAYÉE</div>
                 )}
               </>
-            }
-          />
-        </div>
-      </AbsoluteFill>
-      <Paquet f={f} debut={-12} duree={40} de={[-120, 420]} a={[260, 520]} icone={<Icone code={IC.ticket} taille={56} couleur="#fff" />} />
+            
+);
 
-      {/* Compteur de caisse */}
+/** Compteur « Encaissé ce soir ». */
+const Compteur: React.FC<{ f: number; x: number; y: number }> = ({ f, x, y }) => (
+  <>
       {f >= TIROIR - 6 && (
-        <div style={{ position: "absolute", left: 1110, top: 150, padding: "18px 30px", borderRadius: 24, background: "rgba(11,21,16,0.9)", border: `3px solid ${C.libre}`, transform: `scale(${ressort(f, TIROIR - 6, 11, 160)})`, fontFamily: TEXTE, fontWeight: 700, fontSize: 30, color: C.creme }}>
+        <div style={{ position: "absolute", left: x, top: y, padding: "18px 30px", borderRadius: 24, background: "rgba(11,21,16,0.9)", border: `3px solid ${C.libre}`, transform: `scale(${ressort(f, TIROIR - 6, 11, 160)})`, fontFamily: TEXTE, fontWeight: 700, fontSize: 30, color: C.creme }}>
           Encaissé ce soir
           <div style={{ fontFamily: TITRE, fontWeight: 800, fontSize: 64, color: "#fff" }}>
             {milliers(Math.round(interpolate(f, [TIROIR, TIROIR + 24], [3000, 8900], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) / 100) * 100)} F
           </div>
         </div>
       )}
+  </>
+);
 
+/** Version portrait : le caissier et l'imprimante en haut, l'ordinateur de caisse en grand en bas. */
+const CaissePortrait: React.FC = () => {
+  const f = useCurrentFrame();
+  const notif = ressort(f, ARRIVEE, 10, 170);
+  const loupe = ressort(f, LOUPE, 12, 150);
+  const loupeSortie = interpolate(f, [VALIDER - 14, VALIDER - 4], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const tampon = ressort(f, TAMPON, 9, 240);
+  const camera = interpolate(f, [0, D], [1.0, 1.03]);
+  const sortie = interpolate(f, [D - 12, D], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  return (
+    <AbsoluteFill style={{ overflow: "hidden", opacity: sortie }}>
+      <AbsoluteFill style={{ transform: `scale(${camera})` }}>
+        <MaquisPortrait f={f} teinte={0.2} />
+        <div style={{ position: "absolute", left: 560, top: 400 }}>
+          <Personnage type="koffi" f={f} expression={f > TIROIR ? "joie" : f > TAMPON ? "sourire" : "neutre"} hauteur={720} regard={-1}
+            brasG={f > TIROIR ? [150, 25] : [25, -115]} brasD={[12, 10]} graine={9} />
+        </div>
+        <div style={{ position: "absolute", left: 0, top: 940, width: 1080, height: 980, background: "linear-gradient(180deg,#7A4A26,#4A2C16)", borderTop: "22px solid #9C6434" }} />
+        <Imprimante f={f} x={110} y={800} />
+        <div style={{ position: "absolute", left: 80, top: 1110 }}>
+          <Ordinateur f={f} largeur={920} style={{ position: "relative" }} plans={PLANS}
+            dessus={<DessusCaisse f={f} notif={notif} loupe={loupe} loupeSortie={loupeSortie} tampon={tampon} />} />
+        </div>
+      </AbsoluteFill>
+      <Paquet f={f} debut={-12} duree={40} de={[-120, 1000]} a={[300, 1250]} icone={<Icone code={IC.ticket} taille={56} couleur="#fff" />} />
+      <Compteur f={f} x={90} y={420} />
       <EtapeDemo f={f} numero={2} titre="La caisse encaisse sans erreur" fin={TIROIR - 8} />
-      <Legende f={f} debut={ENCAISSER + 6} fin={D - 6} texte="Monnaie calculée, facture numérotée, ticket imprimé." accent={["calculée,", "numérotée,", "imprimé."]} y={950} />
+      <Legende f={f} debut={ENCAISSER + 6} fin={D - 6} texte="Monnaie calculée, facture numérotée, ticket imprimé." accent={["calculée,", "numérotée,", "imprimé."]} />
       <Vignette />
-
       <Son nom="notification" a={ARRIVEE} volume={0.6} />
       <Son nom="clic" a={104} />
       <Son nom="whoosh-court" a={ENCAISSER} volume={0.3} />

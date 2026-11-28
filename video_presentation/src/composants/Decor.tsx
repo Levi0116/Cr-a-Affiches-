@@ -1,7 +1,7 @@
 import React from "react";
 import { AbsoluteFill, interpolate } from "remotion";
 import { C, TEXTE, TITRE, entre, ressort, easeOut } from "../theme";
-import { Habillage } from "./Format";
+import { Habillage, useFormat } from "./Format";
 import { Icone } from "./Icone";
 
 const hasard = (n: number) => {
@@ -166,6 +166,7 @@ export const Bulle: React.FC<{
   f: number; debut: number; fin?: number; x: number; y: number; texte: React.ReactNode; queue?: "gauche" | "droite" | "bas";
   couleur?: string; couleurTexte?: string; largeurMax?: number; taille?: number;
 }> = ({ f, debut, fin = 99999, x, y, texte, queue = "bas", couleur = "#FFFFFF", couleurTexte = C.texte, largeurMax = 620, taille = 44 }) => {
+  const { portrait } = useFormat();
   if (f < debut) return null;
   const s = ressort(f, debut, 12, 170);
   const o = interpolate(f, [fin - 8, fin], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
@@ -173,7 +174,7 @@ export const Bulle: React.FC<{
   return (
     <div style={{
       position: "absolute", left: x, top: y, transform: `translate(${queue === "droite" ? "-100%" : queue === "bas" ? "-50%" : "0"}, -100%) scale(${s})`,
-      transformOrigin: origine, opacity: o, maxWidth: largeurMax,
+      transformOrigin: origine, opacity: o, maxWidth: largeurMax, width: portrait ? "max-content" : undefined,
     }}>
       <div style={{
         background: couleur, color: couleurTexte, padding: "26px 36px", borderRadius: 36, fontFamily: TEXTE, fontWeight: 700, fontSize: taille,
