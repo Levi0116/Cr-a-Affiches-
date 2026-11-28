@@ -28,7 +28,7 @@ export const Fonctionnalites: React.FC = () => {
   const f = useCurrentFrame();
   const { portrait: V } = useFormat();
   const sortie = interpolate(f, [D - 16, D], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const projecteur = interpolate(f, [150, 290], [-1, 13], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const projecteur = interpolate(f, [170, 440], [-1, 13], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   return (
     <AbsoluteFill style={{ overflow: "hidden" }}>
       <FondMarque f={f} lignes={false} />
@@ -47,7 +47,7 @@ export const Fonctionnalites: React.FC = () => {
         </div>
         <div style={{ position: "absolute", left: V ? 50 : 110, right: V ? 50 : 110, top: V ? 520 : 320, display: "grid", gridTemplateColumns: V ? "repeat(2, 1fr)" : "repeat(4, 1fr)", gap: V ? 20 : 22 }}>
           {CARTES.map((c, i) => {
-            const s = ressort(f, 20 + i * 7, 12, 140);
+            const s = ressort(f, 20 + i * 11, 12, 140);
             const lum = Math.max(0, 1 - Math.abs(projecteur - i) / 1.2);
             const coul = COULEURS[i % COULEURS.length];
             return (
@@ -66,8 +66,8 @@ export const Fonctionnalites: React.FC = () => {
           })}
         </div>
       </AbsoluteFill>
-      {CARTES.map((_, i) => (i % 3 === 0 ? <Son key={i} nom="pop" a={20 + i * 7} volume={0.35} /> : null))}
-      <Son nom="whoosh" a={150} volume={0.3} />
+      {CARTES.map((_, i) => (i % 3 === 0 ? <Son key={i} nom="pop" a={20 + i * 11} volume={0.35} /> : null))}
+      <Son nom="whoosh" a={170} volume={0.3} />
     </AbsoluteFill>
   );
 };

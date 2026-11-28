@@ -9,7 +9,7 @@ import { FondMarque } from "../composants/Logo";
 import { DUREES_PROMO, IC, P, TEXTE, TITRE, entre, ressort } from "../theme";
 
 const D = DUREES_PROMO.personnalisation;
-const PAS = 70; // durée d'un exemple
+const PAS = 96; // durée d'un exemple
 
 /** « À votre image » : logo, nom et couleurs du restaurant changent sous nos yeux. */
 export const Personnalisation: React.FC = () => {
@@ -58,7 +58,7 @@ export const Personnalisation: React.FC = () => {
       {/* Liste des éléments personnalisables */}
       <div style={{ position: "absolute", left: V ? 90 : 1300, top: V ? 1310 : 330, display: "flex", flexDirection: "column", gap: V ? 16 : 18 }}>
         {points.map((p, i) => {
-          const s = ressort(f, 30 + i * 12, 12, 170);
+          const s = ressort(f, 30 + i * 16, 12, 170);
           return (
             <div key={p.t} style={{ display: "flex", alignItems: "center", gap: 18, transform: `translateX(${(1 - s) * 120}px)`, opacity: Math.min(1, s) }}>
               <div style={{ width: 64, height: 64, borderRadius: 20, background: P.vert, display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -77,7 +77,7 @@ export const Personnalisation: React.FC = () => {
         <div style={{ fontFamily: TEXTE, fontWeight: 600, fontSize: 32, color: P.creme, marginLeft: 12 }}>Exemples fictifs</div>
       </div>
       {EXEMPLES.map((_, i) => <Son key={i} nom="whoosh-court" a={40 + i * PAS} volume={0.35} />)}
-      {[0, 1, 2, 3, 4, 5].map((i) => <Son key={`p${i}`} nom="clic" a={30 + i * 12} volume={0.3} />)}
+      {[0, 1, 2, 3, 4, 5].map((i) => <Son key={`p${i}`} nom="clic" a={30 + i * 16} volume={0.3} />)}
     </AbsoluteFill>
   );
 };

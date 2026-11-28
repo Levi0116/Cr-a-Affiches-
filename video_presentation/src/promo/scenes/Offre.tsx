@@ -14,7 +14,7 @@ export const Offre: React.FC = () => {
   const f = useCurrentFrame();
   const { portrait: V } = useFormat();
   const sortie = interpolate(f, [D - 10, D], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const badge = ressort(f, 200, 10, 180);
+  const badge = ressort(f, 190, 10, 180);
   return (
     <AbsoluteFill style={{ opacity: sortie }}>
       <FondMarque f={f} halo={P.vert} />
@@ -26,8 +26,8 @@ export const Offre: React.FC = () => {
       </div>
       <div style={{ position: "absolute", left: V ? 50 : 120, right: V ? 50 : 120, top: V ? 470 : 286, display: "grid", gridTemplateColumns: V ? "repeat(2, 1fr)" : "repeat(3, 1fr)", gap: V ? 24 : 26 }}>
         {OFFRE.map((o, i) => {
-          const s = ressort(f, 24 + i * 14, 12, 150);
-          const coche = ressort(f, 36 + i * 14, 9, 240);
+          const s = ressort(f, 24 + i * 24, 12, 150);
+          const coche = ressort(f, 36 + i * 24, 9, 240);
           const fort = i === 1 || i === 2; // hébergement et nom de domaine mis en avant
           return (
             <div key={o.titre} style={{
@@ -55,8 +55,8 @@ export const Offre: React.FC = () => {
           Aucun serveur à acheter · Aucun logiciel à installer
         </div>
       </div>
-      {OFFRE.map((_, i) => <Son key={i} nom="pop" a={36 + i * 14} volume={0.35} />)}
-      <Son nom="ding" a={200} volume={0.5} />
+      {OFFRE.map((_, i) => <Son key={i} nom="pop" a={36 + i * 24} volume={0.35} />)}
+      <Son nom="ding" a={190} volume={0.5} />
     </AbsoluteFill>
   );
 };

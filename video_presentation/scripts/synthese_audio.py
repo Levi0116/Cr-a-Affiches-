@@ -67,7 +67,7 @@ def hz(note):
 BPM = 104
 TEMPS = 60 / BPM
 MESURE = 4 * TEMPS
-NB_MESURES = 48
+NB_MESURES = 67 if os.environ.get('PROMO') == '1' else 48
 DUREE = NB_MESURES * MESURE + 3.0
 N = int(DUREE * SR)
 G = np.zeros((N, 2))
@@ -148,15 +148,15 @@ PROMO = os.environ.get('PROMO') == '1'  # vidéo publicitaire MonRestoDjaz
 
 def section(m):
     if PROMO:
-        if m < 3:
+        if m < 6:
             return 'accroche'
-        if m < 9:
+        if m < 15:
             return 'probleme'
-        if m < 12:
+        if m < 18:
             return 'concept'
-        if m < 39:
+        if m < 61:
             return 'groove'
-        if m < 43:
+        if m < 64:
             return 'resultats'
         return 'fin'
     if m < 4:
@@ -202,7 +202,7 @@ for m in range(NB_MESURES):
         for k in range(4):
             poser(rim() * 0.5, t0 + k * TEMPS, pan=0.5 if k % 2 else -0.5, vol=0.5)
     # Rythmique
-    if sec in ('groove', 'resultats') or (sec == 'concept' and m >= (11 if PROMO else 13)):
+    if sec in ('groove', 'resultats') or (sec == 'concept' and m >= (17 if PROMO else 13)):
         for k in (0, 2, 2.75):
             poser(grosse_caisse(), t0 + k * TEMPS, vol=0.85)
         for k in (1, 3):
@@ -214,9 +214,9 @@ for m in range(NB_MESURES):
             poser(basse(racine - 12 + (7 if pos == 2.5 else 0), d * TEMPS), t0 + pos * TEMPS, vol=0.9)
     elif sec == 'fin':
         poser(basse(racine - 12, MESURE), t0, vol=0.6)
-    if m == (10 if PROMO else 13):  # montée avant le groove
+    if m == (16 if PROMO else 13):  # montée avant le groove
         poser(riser(2 * MESURE), t0, vol=0.6)
-    if PROMO and m == 2:  # montée vers la mise en situation
+    if PROMO and m == 5:  # montée vers la mise en situation
         poser(riser(MESURE), t0, vol=0.45)
 
 # Fondu de sortie + petite réverbération (échos décroissants).

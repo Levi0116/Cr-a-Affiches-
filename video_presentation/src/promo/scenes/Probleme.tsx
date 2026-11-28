@@ -11,7 +11,7 @@ import { MaquisPortrait, SalonPortrait } from "../composants/FondPortrait";
 import { DUREES_PROMO, IC, P, TEXTE, TITRE, easeInOut, ressort } from "../theme";
 
 const D = DUREES_PROMO.probleme;
-const V = 85; // durée d'une vignette
+const V = 110; // durée d'une vignette
 const RECAP = 4 * V;
 const tablier = { inscription: "", couleurTablier: P.nuit2 };
 

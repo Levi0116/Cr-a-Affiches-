@@ -19,18 +19,18 @@ export const P = {
 
 /** Durées des scènes, calées sur les mesures de la musique (104 BPM). */
 export const DUREES_PROMO = {
-  accroche: M(3),
-  probleme: M(9) - M(3),
-  revelation: M(12) - M(9),
-  serveuse: M(16) - M(12),
-  caisse: M(20) - M(16),
-  stock: M(22.5) - M(20),
-  patron: M(26.5) - M(22.5),
-  fonctionnalites: M(31) - M(26.5),
-  personnalisation: M(35) - M(31),
-  offre: M(39) - M(35),
-  distance: M(41.5) - M(39),
-  resultats: M(44) - M(41.5),
-  appel: M(48) - M(44),
+  accroche: M(6),
+  probleme: M(15) - M(6),
+  revelation: M(18.5) - M(15),
+  serveuse: M(23) - M(18.5),
+  caisse: M(27.5) - M(23),
+  stock: M(30.5) - M(27.5),
+  patron: M(35) - M(30.5),
+  fonctionnalites: M(42) - M(35),
+  personnalisation: M(47) - M(42),
+  offre: M(53) - M(47),
+  distance: M(57) - M(53),
+  resultats: M(61.5) - M(57),
+  appel: M(66.5) - M(61.5),
 };
 export const DUREE_PROMO = Object.values(DUREES_PROMO).reduce((a, b) => a + b, 0);
