@@ -1,20 +1,21 @@
 import '../core/pin.dart';
+import '../theme/identite.dart';
 import 'db.dart';
 
-/// Remplit le restaurant de démonstration « Chez les Amani » (menu type).
+/// Remplit le restaurant de démonstration (menu type, nom et slogan de l'identité active).
 ///
 /// Codes de démonstration (6 chiffres) : Awa 241197, Fatou 315208,
 /// Koffi (caisse) 426319, Moussa (stock) 537420, Patron (admin) 482615.
 Future<void> remplirDemo(RestoDb db) async {
   final b = db.fs.batch();
   b.set(db.resto, {
-    'nom': 'Restaurant Chez les Amani',
+    'nom': identite.nomRestaurant,
     // Adresse à compléter par l'administrateur dans les paramètres.
     'adresse': '',
-    'telephone': '+226 65 91 11 76',
+    'telephone': identite.logoAsset == null ? '' : '+226 65 91 11 76',
     'mentionsFacture': '',
-    'slogan': 'Le goût de l’Afrique, la signature AMANI',
-    'messageBasTicket': 'Merci et à bientôt chez les Amani !',
+    'slogan': identite.slogan,
+    'messageBasTicket': 'Merci et à bientôt !',
     'soumisTva': false,
     'tauxTva': 18,
     'deconnexionMinutes': 5,

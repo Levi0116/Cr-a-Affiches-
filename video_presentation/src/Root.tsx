@@ -1,6 +1,8 @@
 import React from "react";
 import { Composition, Folder } from "remotion";
 import { Presentation } from "./Presentation";
+import { ORDRE_PROMO, Promo } from "./promo/Promo";
+import { DUREES_PROMO, DUREE_PROMO } from "./promo/theme";
 import { Caisse } from "./scenes/Caisse";
 import { Concept } from "./scenes/Concept";
 import { Fonctionnalites } from "./scenes/Fonctionnalites";
@@ -17,6 +19,14 @@ const commun = { fps: FPS, width: 1920, height: 1080 } as const;
 
 export const RemotionRoot: React.FC = () => (
   <>
+    {/* Vidéo publicitaire MonRestoDjaz (générique, pour tous les restaurants). */}
+    <Composition id="PromoMonRestoDjaz" component={Promo} durationInFrames={DUREE_PROMO} {...commun} />
+    <Folder name="Scenes-promo">
+      {ORDRE_PROMO.map(({ cle, C }) => (
+        <Composition key={cle} id={`promo-${cle}`} component={C} durationInFrames={DUREES_PROMO[cle]} {...commun} />
+      ))}
+    </Folder>
+    {/* Ancienne vidéo de présentation (Restaurant Chez les Amani). */}
     <Composition id="Presentation" component={Presentation} durationInFrames={DUREE_TOTALE} {...commun} />
     <Folder name="Scenes">
       <Composition id="Intro" component={Intro} durationInFrames={DUREES.intro} {...commun} />

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'theme/app_theme.dart';
+import 'theme/identite.dart';
 
 /// Application (thème, langue, écran d'accueil).
 class GestionRestaurantApp extends StatelessWidget {
@@ -10,7 +11,7 @@ class GestionRestaurantApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Restaurant Chez les Amani',
+      title: identite.nomRestaurant,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.clair,
       locale: const Locale('fr'),

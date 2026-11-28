@@ -143,7 +143,22 @@ MOTIF = [0, 2, 4, 2, 7, 4, 2, 4]  # degrés de la gamme pentatonique
 PENTA = [57, 60, 62, 64, 67, 69, 72, 74, 76, 79]
 
 
+PROMO = os.environ.get('PROMO') == '1'  # vidéo publicitaire MonRestoDjaz
+
+
 def section(m):
+    if PROMO:
+        if m < 3:
+            return 'accroche'
+        if m < 9:
+            return 'probleme'
+        if m < 12:
+            return 'concept'
+        if m < 39:
+            return 'groove'
+        if m < 43:
+            return 'resultats'
+        return 'fin'
     if m < 4:
         return 'intro'
     if m < 11:
@@ -167,7 +182,13 @@ for m in range(NB_MESURES):
         notes, racine = [57, 60, 64, 69], 45
     poser(nappe(notes, MESURE), t0, vol=0.55 if sec != 'probleme' else 0.7)
     # Marimba
-    if sec in ('intro', 'groove', 'resultats', 'fin', 'concept'):
+    if sec == 'accroche':  # accroche publicitaire : impacts nets sur les temps
+        for k in range(4):
+            poser(grosse_caisse(), t0 + k * TEMPS, vol=0.8)
+        for k in range(8):
+            poser(shaker(0.8), t0 + k * TEMPS / 2, pan=0.4, vol=0.45)
+        poser(basse(racine - 12, MESURE * 0.9), t0, vol=0.7)
+    if sec in ('intro', 'groove', 'resultats', 'fin', 'concept', 'accroche'):
         for k in range(8):
             if sec == 'intro' and k % 2:
                 continue
@@ -181,7 +202,7 @@ for m in range(NB_MESURES):
         for k in range(4):
             poser(rim() * 0.5, t0 + k * TEMPS, pan=0.5 if k % 2 else -0.5, vol=0.5)
     # Rythmique
-    if sec in ('groove', 'resultats') or (sec == 'concept' and m >= 13):
+    if sec in ('groove', 'resultats') or (sec == 'concept' and m >= (11 if PROMO else 13)):
         for k in (0, 2, 2.75):
             poser(grosse_caisse(), t0 + k * TEMPS, vol=0.85)
         for k in (1, 3):
@@ -193,8 +214,10 @@ for m in range(NB_MESURES):
             poser(basse(racine - 12 + (7 if pos == 2.5 else 0), d * TEMPS), t0 + pos * TEMPS, vol=0.9)
     elif sec == 'fin':
         poser(basse(racine - 12, MESURE), t0, vol=0.6)
-    if m == 13:  # montée avant le groove
+    if m == (10 if PROMO else 13):  # montée avant le groove
         poser(riser(2 * MESURE), t0, vol=0.6)
+    if PROMO and m == 2:  # montée vers la mise en situation
+        poser(riser(MESURE), t0, vol=0.45)
 
 # Fondu de sortie + petite réverbération (échos décroissants).
 reverb = G.copy()
@@ -205,7 +228,7 @@ G = reverb
 fin = int((NB_MESURES * MESURE + 0.5) * SR)
 G[fin:] *= np.linspace(1, 0, N - fin)[:, None]
 G[: int(0.6 * SR)] *= np.linspace(0, 1, int(0.6 * SR))[:, None]
-ecrire('musique.wav', G, gain=0.8)
+ecrire('musique-promo.wav' if PROMO else 'musique.wav', G, gain=0.8)
 
 # ============================================================ BRUITAGES
 

@@ -112,7 +112,7 @@ class _EcranRapportsState extends ConsumerState<EcranRapports> {
       final octets = await rapportCompletPdf(ref.read(dbProvider), choix, genereePar: ref.read(utilisateurProvider)?.nom ?? '');
       nav.pop();
       final suffixe = choix.debut == null ? 'historique' : dateJour(choix.debut!);
-      final ok = await telecharger('rapport-complet-chez-amani-$suffixe.pdf', octets, 'application/pdf');
+      final ok = await telecharger('rapport-complet-$suffixe.pdf', octets, 'application/pdf');
       if (context.mounted) {
         afficherMessage(context, ok ? 'Rapport enregistré dans les Téléchargements' : 'Téléchargement impossible sur cet appareil', erreur: !ok);
       }

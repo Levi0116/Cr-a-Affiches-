@@ -24,6 +24,10 @@ type Props = {
   hauteur?: number;
   style?: React.CSSProperties;
   graine?: number;
+  /** Texte brodé sur le tablier de la serveuse (vide = aucun). */
+  inscription?: string;
+  /** Couleur du tablier de la serveuse. */
+  couleurTablier?: string;
 };
 
 const LOOKS: Record<TypePersonnage, {
@@ -136,6 +140,7 @@ const hasard = (n: number) => {
 export const Personnage: React.FC<Props> = ({
   type, f, expression = "neutre", parle = false, brasG = [8, 12], brasD = [8, 12],
   objetD = "aucun", objetG = "aucun", regard = 0, tete = 0, assis = false, hauteur = 600, style, graine = 1,
+  inscription = "AMANI", couleurTablier = "#0B3A1C",
 }) => {
   const L = LOOKS[type];
   const id = `${type}-${graine}`;
@@ -229,10 +234,10 @@ export const Personnage: React.FC<Props> = ({
         {/* Détails de tenue */}
         {type === "fatou" && (
           <g>
-            <path d="M150 360 L250 360 L262 552 Q200 562 138 552 Z" fill="#0B3A1C" />
-            <path d="M150 360 L250 360" stroke="#0B3A1C" strokeWidth="6" />
+            <path d="M150 360 L250 360 L262 552 Q200 562 138 552 Z" fill={couleurTablier} />
+            <path d="M150 360 L250 360" stroke={couleurTablier} strokeWidth="6" />
             <rect x="174" y="430" width="52" height="38" rx="8" fill="#1F6B3A" />
-            <text x="200" y="520" textAnchor="middle" fontFamily="PlusJakarta" fontWeight="800" fontSize="22" fill="#FFE2AE">AMANI</text>
+            {inscription ? <text x="200" y="520" textAnchor="middle" fontFamily="PlusJakarta" fontWeight="800" fontSize="22" fill="#FFE2AE">{inscription}</text> : null}
             <path d="M170 300 L200 336 L230 300" fill={L.peau} />
           </g>
         )}

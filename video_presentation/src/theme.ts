@@ -102,6 +102,13 @@ export const IC = {
   ordinateur: 0xe1c3,
   nuage: 0xe16f,
   recyclage: 0xf055a,
+  email: 0xe22a,
+  domaine: 0xe1f3,
+  monde: 0xe4f0,
+  palette: 0xe46b,
+  assistance: 0xe621,
+  fusee: 0xf055d,
+  chat: 0xe153,
 };
 
 /** 7800 → « 7 800 ». */

@@ -6,7 +6,7 @@ import { C, ressort } from "../theme";
 /** zoom : images clés (frames → échelles) autour du point x %, y %. */
 export type Plan = { src: string; debut: number; zoom?: { f: number[]; s: number[]; x: number; y: number } };
 
-const Ecran: React.FC<{ f: number; plans: Plan[]; children?: React.ReactNode; rayon: number }> = ({ f, plans, children, rayon }) => (
+const Ecran: React.FC<{ f: number; plans: Plan[]; children?: React.ReactNode; rayon: number; filtre?: string }> = ({ f, plans, children, rayon, filtre }) => (
   <div style={{ position: "absolute", inset: 0, overflow: "hidden", borderRadius: rayon, background: "#0B1510" }}>
     {plans.map((p, i) => {
       const suivant = plans[i + 1];
@@ -25,7 +25,7 @@ const Ecran: React.FC<{ f: number; plans: Plan[]; children?: React.ReactNode; ra
         origin = `${p.zoom.x}% ${p.zoom.y}%`;
       }
       return (
-        <Img key={p.src + i} src={staticFile(`ecrans/${p.src}.png`)}
+        <Img key={p.src + i} src={staticFile(p.src.includes('/') ? `${p.src}.png` : `ecrans/${p.src}.png`)}
           style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", opacity: entree, transform, transformOrigin: origin }} />
       );
     })}

@@ -505,16 +505,15 @@ class _PanneauMarque extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final prestations = [
-      (Icons.restaurant_menu_rounded, 'Cuisine ivoirienne'),
-      (Icons.outdoor_grill_rounded, 'Grillades'),
-      (Icons.local_bar_rounded, 'Boissons'),
+      for (final (i, p) in identite.prestations.split('·').indexed)
+        ([Icons.restaurant_menu_rounded, Icons.outdoor_grill_rounded, Icons.local_bar_rounded][i % 3], p.trim()),
     ];
     return DecoratedBox(
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [identite.secondaire, const Color(0xFF082A14), identite.nuit],
+          colors: [identite.secondaire, Color.lerp(identite.secondaire, identite.nuit, 0.55)!, identite.nuit],
         ),
       ),
       child: Stack(

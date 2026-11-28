@@ -17,7 +17,7 @@ const hasard = (n: number) => {
 };
 
 /** Feuilles de papier qui s'envolent. */
-const Papiers: React.FC<{ f: number; x: number; y: number }> = ({ f, x, y }) => (
+export const Papiers: React.FC<{ f: number; x: number; y: number }> = ({ f, x, y }) => (
   <>
     {Array.from({ length: 9 }).map((_, i) => {
       const t = f - 10 - i * 7;
@@ -36,7 +36,7 @@ const Papiers: React.FC<{ f: number; x: number; y: number }> = ({ f, x, y }) => 
   </>
 );
 
-const PointsInterrogation: React.FC<{ f: number; debut: number; x: number; y: number; n?: number; couleur?: string }> = ({ f, debut, x, y, n = 5, couleur = C.erreur }) => (
+export const PointsInterrogation: React.FC<{ f: number; debut: number; x: number; y: number; n?: number; couleur?: string }> = ({ f, debut, x, y, n = 5, couleur = C.erreur }) => (
   <>
     {Array.from({ length: n }).map((_, i) => {
       const s = ressort(f, debut + i * 6, 9, 150);
@@ -52,7 +52,7 @@ const PointsInterrogation: React.FC<{ f: number; debut: number; x: number; y: nu
 );
 
 /** Salon du patron, la nuit. */
-const Salon: React.FC<{ f: number }> = ({ f }) => (
+export const Salon: React.FC<{ f: number }> = ({ f }) => (
   <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg,#14213D 0%,#1D2B4A 60%,#121A2E 100%)" }}>
     <div style={{ position: "absolute", left: 1100, top: 120, width: 620, height: 460, borderRadius: 16, background: "linear-gradient(180deg,#0A1630,#1B2F5C)", border: "18px solid #3B2A1E", overflow: "hidden" }}>
       <div style={{ position: "absolute", left: 420, top: 60, width: 110, height: 110, borderRadius: "50%", background: "#FFF3D6", boxShadow: "0 0 80px #FFF3D6AA" }} />

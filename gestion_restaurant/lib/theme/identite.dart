@@ -101,11 +101,47 @@ class IdentiteVisuelle {
   });
 }
 
-/// Identité active : Restaurant Chez les Amani — « Signature Amani ».
+/// Identité active, choisie à la compilation :
+/// - par défaut : Restaurant Chez les Amani ;
+/// - `--dart-define=GENERIQUE=true` : version neutre « Votre Restaurant »
+///   (démonstrations commerciales, vidéo de présentation MonRestoDjaz).
+const identite = bool.fromEnvironment('GENERIQUE') ? identiteGenerique : identiteAmani;
+
+/// Version neutre, aux couleurs de MonRestoDjaz, pour présenter l'application
+/// à n'importe quel restaurant (« votre logo, votre nom, vos couleurs »).
+const identiteGenerique = IdentiteVisuelle(
+  principale: Color(0xFFFF7A1A), // orange mangue
+  secondaire: Color(0xFF13234A), // bleu nuit
+  accent: Color(0xFFFFE0B3),
+  or: Color(0xFFFFC14D),
+  fond: Color(0xFFF4F1EA),
+  surface: Color(0xFFFFFDF8),
+  texte: Color(0xFF15203A),
+  nuit: Color(0xFF0A1226),
+  surfaceSombre: Color(0xFF121D38),
+  surfaceSombreElevee: Color(0xFF1A2849),
+  texteSombre: Color(0xFFF5F2EC),
+  tableLibre: Color(0xFF16A34A),
+  tableOccupee: Color(0xFFE39A0E),
+  tableAddition: Color(0xFF3B7BF2),
+  erreur: Color(0xFFE5484D),
+  policeMarque: 'Fraunces',
+  policeTitres: 'PlusJakartaSans',
+  policeTexte: 'Inter',
+  arrondi: 22,
+  logoAsset: null, // monogramme « VR » en attendant le logo du restaurant
+  nomRestaurant: 'Votre Restaurant',
+  slogan: 'Votre logo, votre nom, vos couleurs',
+  prestations: 'Cuisine · Grillades · Boissons',
+  motif: true,
+  vitesseAnimations: 1,
+);
+
+/// Restaurant Chez les Amani — « Signature Amani ».
 ///
 /// Couleurs du logo (orange, vert forêt, crème) déclinées en deux ambiances :
 /// nuit de forêt (service en salle) et sable chaud (caisse, gestion).
-const identite = IdentiteVisuelle(
+const identiteAmani = IdentiteVisuelle(
   principale: Color(0xFFF55A0A), // orange braise (logo)
   secondaire: Color(0xFF0B3A1C), // vert forêt (logo)
   accent: Color(0xFFFFE2AE), // crème (logo)

@@ -259,7 +259,8 @@ class LogoResto extends StatelessWidget {
   const LogoResto({super.key, required this.nom, this.taille = 96});
 
   String get _initiales {
-    const mots = {'le', 'la', 'les', 'de', 'du', 'des', 'maquis', 'restaurant', 'chez', "l'", 'au', 'aux'};
+    final nom = this.nom.isEmpty ? identite.nomRestaurant : this.nom;
+    const mots = {'le', 'la', 'les', 'de', 'du', 'des', 'maquis', 'chez', "l'", 'au', 'aux'};
     final m = nom.split(RegExp(r"[\s']+")).where((w) => w.isNotEmpty && !mots.contains(w.toLowerCase())).toList();
     if (m.isEmpty) return nom.isEmpty ? '?' : nom[0].toUpperCase();
     return m.take(2).map((w) => w[0].toUpperCase()).join();
