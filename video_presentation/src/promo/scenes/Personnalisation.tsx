@@ -9,7 +9,7 @@ import { FondMarque } from "../composants/Logo";
 import { DUREES_PROMO, IC, P, TEXTE, TITRE, entre, ressort } from "../theme";
 
 const D = DUREES_PROMO.personnalisation;
-const PAS = 96; // durée d'un exemple
+const PAS = 64; // durée d'un exemple
 
 /** « À votre image » : logo, nom et couleurs du restaurant changent sous nos yeux. */
 export const Personnalisation: React.FC = () => {
@@ -28,17 +28,13 @@ export const Personnalisation: React.FC = () => {
     { t: "Votre logo", i: IC.restaurant },
     { t: "Votre nom", i: IC.ardoise },
     { t: "Vos couleurs", i: IC.palette },
-    { t: "Vos menus et vos prix", i: IC.ticket },
-    { t: "Vos tables et vos zones", i: IC.table },
-    { t: "Vos comptes et vos postes", i: IC.equipe },
   ];
   return (
     <AbsoluteFill style={{ opacity: sortie }}>
       <FondMarque f={f} halo={`hsl(${25 + teinte}, 95%, 55%)`} />
       <div style={{ position: "absolute", left: V ? 70 : 100, right: V ? 70 : undefined, top: V ? 150 : 90, opacity: entre(f, 2, 16) }}>
-        <div style={{ fontFamily: TEXTE, fontWeight: 700, fontSize: 32, letterSpacing: 8, color: P.or }}>100 % PERSONNALISABLE</div>
-        <div style={{ fontFamily: TITRE, fontWeight: 800, fontSize: V ? 96 : 92, color: "#fff", lineHeight: 1.05 }}>
-          Votre restaurant, <span style={{ color: P.orange }}>à votre image.</span>
+                <div style={{ fontFamily: TITRE, fontWeight: 800, fontSize: V ? 120 : 104, color: "#fff", lineHeight: 1.05 }}>
+          À <span style={{ color: P.orange }}>votre image</span>
         </div>
       </div>
       {/* Appareils recolorés */}
@@ -56,15 +52,15 @@ export const Personnalisation: React.FC = () => {
         </div>
       )}
       {/* Liste des éléments personnalisables */}
-      <div style={{ position: "absolute", left: V ? 90 : 1300, top: V ? 1310 : 330, display: "flex", flexDirection: "column", gap: V ? 16 : 18 }}>
+      <div style={{ position: "absolute", left: V ? 90 : 1300, top: V ? 1330 : 400, display: "flex", flexDirection: "column", gap: V ? 34 : 44 }}>
         {points.map((p, i) => {
           const s = ressort(f, 30 + i * 16, 12, 170);
           return (
             <div key={p.t} style={{ display: "flex", alignItems: "center", gap: 18, transform: `translateX(${(1 - s) * 120}px)`, opacity: Math.min(1, s) }}>
-              <div style={{ width: 64, height: 64, borderRadius: 20, background: P.vert, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <Icone code={IC.ok} taille={42} couleur="#fff" />
+              <div style={{ width: 84, height: 84, borderRadius: 26, background: P.vert, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <Icone code={p.i} taille={52} couleur="#fff" />
               </div>
-              <div style={{ fontFamily: TEXTE, fontWeight: 700, fontSize: 42, color: "#fff" }}>{p.t}</div>
+              <div style={{ fontFamily: TITRE, fontWeight: 800, fontSize: 60, color: "#fff" }}>{p.t}</div>
             </div>
           );
         })}
@@ -77,7 +73,7 @@ export const Personnalisation: React.FC = () => {
         <div style={{ fontFamily: TEXTE, fontWeight: 600, fontSize: 32, color: P.creme, marginLeft: 12 }}>Exemples fictifs</div>
       </div>
       {EXEMPLES.map((_, i) => <Son key={i} nom="whoosh-court" a={40 + i * PAS} volume={0.35} />)}
-      {[0, 1, 2, 3, 4, 5].map((i) => <Son key={`p${i}`} nom="clic" a={30 + i * 16} volume={0.3} />)}
+      {[0, 1, 2].map((i) => <Son key={`p${i}`} nom="clic" a={30 + i * 16} volume={0.3} />)}
     </AbsoluteFill>
   );
 };

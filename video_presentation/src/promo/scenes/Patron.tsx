@@ -1,7 +1,7 @@
 import React from "react";
 import { AbsoluteFill, interpolate, useCurrentFrame } from "remotion";
 import { Doigt, Tablette, Telephone } from "../../composants/Appareils";
-import { CanapeAssise, CanapeDos, Legende, Particules, Vignette } from "../../composants/Decor";
+import { CanapeAssise, CanapeDos, Particules, Vignette } from "../../composants/Decor";
 import { Icone } from "../../composants/Icone";
 import { Personnage } from "../../composants/Personnage";
 import { Son } from "../../composants/Son";
@@ -87,12 +87,11 @@ export const Patron: React.FC = () => {
       )}
       {f >= TABLEAU + 74 && (
         <div style={{ position: "absolute", left: V ? 450 : 1000, top: V ? 1004 : 230, padding: "14px 28px", borderRadius: 999, background: P.vert, color: "#fff", fontFamily: TEXTE, fontWeight: 800, fontSize: 34, transform: `scale(${ressort(f, TABLEAU + 74, 11, 170)})`, display: "flex", gap: 12, alignItems: "center", boxShadow: `0 0 40px ${P.vert}88` }}>
-          <Icone code={IC.hausse} taille={40} couleur="#fff" /> Chiffre du jour, en direct
+          <Icone code={IC.hausse} taille={40} couleur="#fff" /> En direct
         </div>
       )}
 
-      <EtapeDemo f={f} numero={4} titre="Le patron suit tout, à distance" fin={TABLEAU + 64} />
-      <Legende f={f} debut={TABLEAU + 10} fin={D - 6} texte="Il valide, contrôle et suit ses ventes, où qu'il soit." accent={["valide,", "contrôle", "suit"]} y={950} />
+      <EtapeDemo f={f} numero={4} titre="Le patron suit tout" fin={TABLEAU + 64} />
       <Vignette />
 
       <Son nom="notification" a={NOTIF} volume={0.65} />

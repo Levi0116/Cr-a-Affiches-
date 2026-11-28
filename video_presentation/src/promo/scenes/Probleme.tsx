@@ -11,7 +11,7 @@ import { MaquisPortrait, SalonPortrait } from "../composants/FondPortrait";
 import { DUREES_PROMO, IC, P, TEXTE, TITRE, easeInOut, ressort } from "../theme";
 
 const D = DUREES_PROMO.probleme;
-const V = 110; // durée d'une vignette
+const V = 90; // durée d'une vignette
 const RECAP = 4 * V;
 const tablier = { inscription: "", couleurTablier: P.nuit2 };
 
@@ -47,7 +47,7 @@ export const Probleme: React.FC = () => {
                 <Personnage type="fatou" f={f} expression="perplexe" tete={-6 + Math.sin(f / 10) * 3} brasD={[30, -115]} objetD="carnet" brasG={[25, -125]} objetG="stylo" hauteur={820} regard={1} {...tablier} />
               </div>
               <Papiers f={l} x={560} y={560} />
-              <Bulle f={l} debut={8} x={1280} y={340} texte="Deux brochettes, un garba et…" taille={42} />
+              <Bulle f={l} debut={8} x={1440} y={330} texte="Deux brochettes, un garba et…" taille={42} />
               <Bulle f={l} debut={30} x={470} y={300} texte={<>Table 4… ou table 6 ?</>} queue="gauche" couleur={P.creme} taille={46} />
             </Camera>
           )}
@@ -106,8 +106,8 @@ export const Probleme: React.FC = () => {
       {recap && (
         <AbsoluteFill>
           <AbsoluteFill style={{ background: `radial-gradient(ellipse at 50% 40%, ${P.nuit2}, ${P.nuit})` }} />
-          <div style={{ position: "absolute", left: 0, right: 0, top: VP ? 300 : 150, textAlign: "center", fontFamily: TITRE, fontWeight: 800, fontSize: VP ? 92 : 96, lineHeight: 1.08, color: "#fff", padding: VP ? "0 70px" : "0 120px" }}>
-            Chaque soir, <span style={{ color: P.rouge }}>du temps et de l'argent perdus.</span>
+          <div style={{ position: "absolute", left: 0, right: 0, top: VP ? 300 : 150, textAlign: "center", fontFamily: TITRE, fontWeight: 800, fontSize: VP ? 110 : 110, lineHeight: 1.08, color: "#fff", padding: VP ? "0 70px" : "0 120px" }}>
+            Temps et argent <span style={{ color: P.rouge }}>perdus</span>
           </div>
           <div style={{ position: "absolute", left: VP ? 70 : 160, right: VP ? 70 : 160, top: VP ? 780 : 420, display: "grid", gridTemplateColumns: VP ? "repeat(2, 1fr)" : "repeat(4, 1fr)", gap: VP ? 36 : 30 }}>
             {[
@@ -119,9 +119,9 @@ export const Probleme: React.FC = () => {
               const s = ressort(f, RECAP + 6 + k * 6, 12, 170);
               const tampon = ressort(f, RECAP + 30 + k * 4, 9, 260);
               return (
-                <div key={c.t} style={{ position: "relative", height: VP ? 400 : 300, borderRadius: 32, background: "rgba(255,255,255,0.06)", border: `2px solid ${P.rouge}55`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 24, transform: `scale(${s})`, opacity: Math.min(1, s) }}>
-                  <Icone code={c.i} taille={96} couleur={P.creme} />
-                  <div style={{ fontFamily: TEXTE, fontWeight: 700, fontSize: 40, color: "#fff", textAlign: "center", padding: "0 16px" }}>{c.t}</div>
+                <div key={c.t} style={{ position: "relative", height: VP ? 420 : 380, borderRadius: 32, background: "rgba(255,255,255,0.06)", border: `2px solid ${P.rouge}55`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 24, transform: `scale(${s})`, opacity: Math.min(1, s) }}>
+                  <Icone code={c.i} taille={120} couleur={P.creme} />
+                  <div style={{ fontFamily: TITRE, fontWeight: 800, fontSize: 50, lineHeight: 1.1, color: "#fff", textAlign: "center", padding: "0 16px" }}>{c.t}</div>
                   <div style={{ position: "absolute", top: 16, right: 16, width: 70, height: 70, borderRadius: "50%", background: P.rouge, display: "flex", alignItems: "center", justifyContent: "center", transform: `scale(${2 - tampon}) rotate(${(1 - tampon) * 30}deg)`, opacity: Math.min(1, tampon * 1.5), fontFamily: TITRE, fontWeight: 800, fontSize: 44, color: "#fff" }}>✕</div>
                 </div>
               );
@@ -209,7 +209,7 @@ const VignettesPortrait: React.FC<{ f: number; v: number; l: number; fondu: numb
     {/* En-tête : la soirée « avant » */}
     <div style={{ position: "absolute", left: 0, right: 0, top: 130, display: "flex", flexDirection: "column", alignItems: "center", gap: 14 }}>
       <div style={{ padding: "10px 26px", borderRadius: 999, background: P.rouge, color: "#fff", fontFamily: TEXTE, fontWeight: 800, fontSize: 30, letterSpacing: 6 }}>AVANT</div>
-      <div style={{ fontFamily: TITRE, fontWeight: 800, fontSize: 64, color: "#fff", textShadow: "0 6px 30px rgba(0,0,0,0.6)" }}>Une soirée sans application</div>
+      <div style={{ fontFamily: TITRE, fontWeight: 800, fontSize: 64, color: "#fff", textShadow: "0 6px 30px rgba(0,0,0,0.6)" }}>Sans application</div>
     </div>
     <Bandeau f={f} debut={10} fin={V - 2} etiquette="EN SALLE" texte="Les commandes se perdent." />
     <Bandeau f={f} debut={V + 10} fin={2 * V - 2} etiquette="EN CAISSE" texte="Les additions se trompent." />

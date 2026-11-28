@@ -74,12 +74,8 @@ export const Distance: React.FC = () => {
         <text x={dep.x - 20} y={dep.y + 46} fill={P.or} fontFamily={TITRE} fontWeight={800} fontSize={28}>Abidjan</text>
       </svg>
       <div style={{ position: "absolute", left: V ? 70 : 100, top: V ? 170 : 150, width: V ? 940 : 880 }}>
-        <div style={{ fontFamily: TEXTE, fontWeight: 700, fontSize: 32, letterSpacing: 8, color: P.or, opacity: entre(f, 2, 14) }}>OÙ QUE VOUS SOYEZ</div>
-        <div style={{ fontFamily: TITRE, fontWeight: 800, fontSize: V ? 116 : 104, color: "#fff", lineHeight: 1.02, opacity: entre(f, 6, 14), transform: `translateY(${(1 - entre(f, 6, 14)) * 30}px)` }}>
-          100 % <span style={{ color: P.orange }}>à distance.</span>
-        </div>
-        <div style={{ fontFamily: TEXTE, fontWeight: 600, fontSize: 42, color: P.creme, marginTop: 20, lineHeight: 1.3, opacity: entre(f, 20, 14) }}>
-          En Côte d'Ivoire comme à l'étranger : tout se fait en ligne.
+                <div style={{ fontFamily: TITRE, fontWeight: 800, fontSize: V ? 116 : 104, color: "#fff", lineHeight: 1.02, opacity: entre(f, 6, 14), transform: `translateY(${(1 - entre(f, 6, 14)) * 30}px)` }}>
+          Partout <span style={{ color: P.orange }}>dans le monde</span>
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 14, marginTop: 34 }}>
           {services.map((s, i) => {

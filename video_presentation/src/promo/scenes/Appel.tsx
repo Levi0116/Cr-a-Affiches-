@@ -25,7 +25,7 @@ export const Appel: React.FC = () => {
         <LogoProduit f={f} debut={4} taille={V ? 210 : 150} horizontal={!V} />
       </div>
       <div style={{ position: "absolute", left: 0, right: 0, top: V ? 760 : 380, textAlign: "center", fontFamily: TITRE, fontWeight: 800, fontSize: V ? 86 : 84, lineHeight: 1.08, color: "#fff", opacity: entre(f, 34, 16), transform: `translateY(${(1 - entre(f, 34, 16)) * 30}px)`, padding: V ? "0 70px" : "0 120px" }}>
-        Prêt à passer au <span style={{ color: P.orange }}>restaurant connecté ?</span>
+        Votre restaurant, <span style={{ color: P.orange }}>connecté.</span>
       </div>
       <div style={{ position: "absolute", left: 0, right: 0, top: V ? 1100 : 540, display: "flex", justifyContent: "center" }}>
         <div style={{
@@ -49,7 +49,7 @@ export const Appel: React.FC = () => {
         })}
       </div>
       <div style={{ position: "absolute", left: 0, right: 0, bottom: V ? 130 : 60, padding: V ? "0 80px" : 0, lineHeight: 1.35, textAlign: "center", fontFamily: TEXTE, fontWeight: 600, fontSize: V ? 38 : 34, color: P.or, opacity: entre(f, 130, 14) }}>
-        Hébergement et nom de domaine inclus · Installation à distance, partout dans le monde
+        Hébergement + domaine inclus
       </div>
       <AbsoluteFill style={{ background: "#000", opacity: noir }} />
       <Son nom="pop" a={6} volume={0.5} />

@@ -1,7 +1,7 @@
 import React from "react";
 import { AbsoluteFill, interpolate, useCurrentFrame } from "remotion";
 import { Doigt, Ordinateur, Paquet } from "../../composants/Appareils";
-import { Legende, SalleMaquis, Vignette } from "../../composants/Decor";
+import { SalleMaquis, Vignette } from "../../composants/Decor";
 import { Icone } from "../../composants/Icone";
 import { Personnage } from "../../composants/Personnage";
 import { Son } from "../../composants/Son";
@@ -84,8 +84,7 @@ const CaissePaysage: React.FC = () => {
       <Paquet f={f} debut={-12} duree={40} de={[-120, 420]} a={[260, 520]} icone={<Icone code={IC.ticket} taille={56} couleur="#fff" />} />
 
       <Compteur f={f} x={1110} y={150} />
-      <EtapeDemo f={f} numero={2} titre="La caisse encaisse sans erreur" fin={TIROIR - 8} />
-      <Legende f={f} debut={ENCAISSER + 6} fin={D - 6} texte="Monnaie calculée, facture numérotée, ticket imprimé." accent={["calculée,", "numérotée,", "imprimé."]} y={950} />
+      <EtapeDemo f={f} numero={2} titre="Encaissement sans erreur" fin={TIROIR - 8} />
       <Vignette />
 
       <Son nom="notification" a={ARRIVEE} volume={0.6} />
@@ -183,8 +182,7 @@ const CaissePortrait: React.FC = () => {
       </AbsoluteFill>
       <Paquet f={f} debut={-12} duree={40} de={[-120, 1000]} a={[300, 1250]} icone={<Icone code={IC.ticket} taille={56} couleur="#fff" />} />
       <Compteur f={f} x={90} y={420} />
-      <EtapeDemo f={f} numero={2} titre="La caisse encaisse sans erreur" fin={TIROIR - 8} />
-      <Legende f={f} debut={ENCAISSER + 6} fin={D - 6} texte="Monnaie calculée, facture numérotée, ticket imprimé." accent={["calculée,", "numérotée,", "imprimé."]} />
+      <EtapeDemo f={f} numero={2} titre="Encaissement sans erreur" fin={TIROIR - 8} />
       <Vignette />
       <Son nom="notification" a={ARRIVEE} volume={0.6} />
       <Son nom="clic" a={104} />

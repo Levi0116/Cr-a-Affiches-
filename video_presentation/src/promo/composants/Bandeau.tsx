@@ -39,8 +39,7 @@ const EtapeVerticale: React.FC<PropsEtape> = ({ f, numero, titre }) => {
         {numero}
       </div>
       <div>
-        <div style={{ fontFamily: TEXTE, fontWeight: 700, fontSize: 28, letterSpacing: 6, color: P.or }}>COMMENT ÇA MARCHE</div>
-        <div style={{ fontFamily: TITRE, fontWeight: 800, fontSize: 66, color: "#fff", lineHeight: 1.05 }}>{titre}</div>
+        <div style={{ fontFamily: TITRE, fontWeight: 800, fontSize: 84, color: "#fff", lineHeight: 1.02 }}>{titre}</div>
       </div>
     </div>
   );
@@ -55,8 +54,7 @@ const CorpsEtape: React.FC<PropsEtape> = ({ f, numero, titre, fin }) => {
         {numero}
       </div>
       <div>
-        <div style={{ fontFamily: TEXTE, fontWeight: 700, fontSize: 30, letterSpacing: 6, color: P.or }}>COMMENT ÇA MARCHE</div>
-        <div style={{ fontFamily: TITRE, fontWeight: 800, fontSize: 84, color: "#fff", lineHeight: 1.05, textShadow: "0 6px 30px rgba(0,0,0,0.5)" }}>{titre}</div>
+        <div style={{ fontFamily: TITRE, fontWeight: 800, fontSize: 100, color: "#fff", lineHeight: 1.05, textShadow: "0 6px 30px rgba(0,0,0,0.5)" }}>{titre}</div>
       </div>
     </div>
   );

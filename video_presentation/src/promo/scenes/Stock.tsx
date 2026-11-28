@@ -1,6 +1,6 @@
 import React from "react";
 import { AbsoluteFill, interpolate, useCurrentFrame } from "remotion";
-import { EtagereBar, Legende, SalleMaquis, Vignette } from "../../composants/Decor";
+import { EtagereBar, SalleMaquis, Vignette } from "../../composants/Decor";
 import { Icone } from "../../composants/Icone";
 import { Son } from "../../composants/Son";
 import { useFormat } from "../../composants/Format";
@@ -64,7 +64,7 @@ export const Stock: React.FC = () => {
           <div style={{ width: `${jauge * 100}%`, height: "100%", borderRadius: 11, background: `linear-gradient(90deg, ${C.libre}, #34D399)` }} />
         </div>
         <div style={{ marginTop: 20, fontFamily: TEXTE, fontWeight: 600, fontSize: 30, color: "#6B7A70", opacity: entre(f, RETRAITS[0], 10) }}>
-          Table 2 · 3 Flag servies <span style={{ color: C.orange }}>→ retirées du stock</span>
+          <span style={{ color: C.orange }}>−3</span> vendues
         </div>
       </div>
 
@@ -79,14 +79,12 @@ export const Stock: React.FC = () => {
             <Icone code={IC.cloche} taille={56} couleur="#fff" />
           </div>
           <div>
-            <div style={{ fontFamily: TITRE, fontWeight: 800, fontSize: 44, color: "#fff" }}>Stock bas : Guinness</div>
-            <div style={{ fontFamily: TEXTE, fontWeight: 600, fontSize: 32, color: C.accentLumiere }}>Reste 3 bouteilles · patron prévenu</div>
+            <div style={{ fontFamily: TITRE, fontWeight: 800, fontSize: 44, color: "#fff" }}>Stock bas !</div>
           </div>
         </div>
       )}
 
-      <EtapeDemo f={f} numero={3} titre="Le stock se met à jour tout seul" fin={ALERTE - 4} />
-      <Legende f={f} debut={24} fin={D - 6} texte="Chaque vente retire les bouteilles du stock, automatiquement." accent={["automatiquement."]} y={950} />
+      <EtapeDemo f={f} numero={3} titre="Stock automatique" fin={ALERTE - 4} />
       <Vignette />
 
       {RETRAITS.map((r) => <Son key={r} nom="pop" a={r} volume={0.45} />)}

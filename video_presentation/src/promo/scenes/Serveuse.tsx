@@ -1,7 +1,7 @@
 import React from "react";
 import { AbsoluteFill, interpolate, useCurrentFrame } from "remotion";
 import { Doigt, Paquet, Tablette } from "../../composants/Appareils";
-import { Bulle, Legende, SalleMaquis, TableResto, Vignette } from "../../composants/Decor";
+import { Bulle, SalleMaquis, TableResto, Vignette } from "../../composants/Decor";
 import { Icone } from "../../composants/Icone";
 import { Personnage } from "../../composants/Personnage";
 import { Son } from "../../composants/Son";
@@ -59,8 +59,7 @@ const ServeusePaysage: React.FC = () => {
 
       <Paquet f={f} debut={D - 46} duree={40} de={[1360, 560]} a={[2050, 420]} icone={<Icone code={IC.ticket} taille={56} couleur="#fff" />} />
 
-      <EtapeDemo f={f} numero={1} titre="La serveuse commande en 3 touches" fin={D} />
-      <Legende f={f} debut={140} fin={D - 6} texte="La commande part aussitôt en caisse, sans papier." accent={["caisse,", "papier."]} y={950} />
+      <EtapeDemo f={f} numero={1} titre="Commande en 3 touches" fin={D} />
       <Vignette />
 
       <Son nom="whoosh-court" a={40} volume={0.4} />
@@ -129,8 +128,7 @@ const ServeusePortrait: React.FC = () => {
         <Tablette f={f} largeur={940} style={{ position: "relative" }} plans={PLANS} dessus={<DessusTablette f={f} envoye={envoye} />} />
       </div>
       <Paquet f={f} debut={D - 46} duree={40} de={[540, 1320]} a={[1250, 900]} icone={<Icone code={IC.ticket} taille={56} couleur="#fff" />} />
-      <EtapeDemo f={f} numero={1} titre="La serveuse commande en 3 touches" fin={D} />
-      <Legende f={f} debut={140} fin={D - 6} texte="La commande part aussitôt en caisse, sans papier." accent={["caisse,", "papier."]} />
+      <EtapeDemo f={f} numero={1} titre="Commande en 3 touches" fin={D} />
       <Vignette />
       <Son nom="whoosh-court" a={40} volume={0.4} />
       <Son nom="clic" a={T_TABLE} />
