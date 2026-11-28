@@ -8,23 +8,23 @@ import { DUREES_PROMO, IC, P, TEXTE, entre, ressort } from "../theme";
 
 const D = DUREES_PROMO.accroche;
 const PHRASES: { t: string; accent: string[]; icone: number; debut: number }[] = [
-  { t: "Commandes oubliées ?", accent: ["oubliées"], icone: IC.ticket, debut: 4 },
-  { t: "Erreurs de caisse ?", accent: ["erreurs"], icone: IC.billets, debut: 66 },
-  { t: "Stock qui s'évapore ?", accent: ["évapore"], icone: IC.stock, debut: 128 },
+  { t: "Commandes oubliées ?", accent: ["oubliées"], icone: IC.ticket, debut: 2 },
+  { t: "Erreurs de caisse ?", accent: ["erreurs"], icone: IC.billets, debut: 60 },
+  { t: "Stock qui s'évapore ?", accent: ["évapore"], icone: IC.stock, debut: 118 },
 ];
 
 /** Accroche publicitaire : trois questions qui claquent, puis la promesse. */
 export const Accroche: React.FC = () => {
   const f = useCurrentFrame();
   const { portrait: V } = useFormat();
-  const finale = f >= 190;
+  const finale = f >= 174;
   const sortie = interpolate(f, [D - 10, D], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   return (
     <AbsoluteFill style={{ opacity: sortie }}>
       <FondMarque f={f} halo={P.rouge} />
       {!finale &&
         PHRASES.map((ph, i) => {
-          const fin = PHRASES[i + 1]?.debut ?? 190;
+          const fin = PHRASES[i + 1]?.debut ?? 174;
           if (f < ph.debut || f >= fin) return null;
           const l = f - ph.debut;
           const secousse = l < 8 ? Math.sin(l * 2.4) * (8 - l) : 0;
@@ -44,11 +44,11 @@ export const Accroche: React.FC = () => {
         })}
       {finale && (
         <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", padding: V ? "0 70px" : "0 120px" }}>
-          <TexteChoc f={f} debut={192} texte="Et si tout tenait dans une seule app ?" taille={V ? 120 : 120} accent={["seule", "app"]} />
+          <TexteChoc f={f} debut={176} texte="Et si tout tenait dans une seule app ?" taille={V ? 120 : 120} accent={["seule", "app"]} />
         </AbsoluteFill>
       )}
       {PHRASES.map((ph) => <Son key={ph.t} nom="erreur" a={ph.debut} volume={0.4} />)}
-      <Son nom="whoosh" a={188} volume={0.5} />
+      <Son nom="whoosh" a={170} volume={0.5} />
     </AbsoluteFill>
   );
 };

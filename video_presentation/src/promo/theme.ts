@@ -1,4 +1,4 @@
-import { M } from "../theme";
+import { FPS } from "../theme";
 
 export { entre, ressort, easeOut, easeInOut, easeIn, lerp, milliers, IC, TITRE, TEXTE, M } from "../theme";
 
@@ -17,20 +17,26 @@ export const P = {
   texte: "#15203A",
 };
 
-/** Durées des scènes, calées sur les mesures de la musique (104 BPM). */
+/** Tempo de la musique publicitaire (afro-house). */
+export const BPM_PROMO = 124;
+/** Durée d'un temps et d'une mesure, en images. */
+export const TEMPS_PROMO = (60 / BPM_PROMO) * FPS;
+const MP = (mesures: number) => Math.round(mesures * 4 * TEMPS_PROMO);
+
+/** Durées des scènes, calées sur les mesures de la musique (voir scripts/musique_promo.py). */
 export const DUREES_PROMO = {
-  accroche: M(4),
-  probleme: M(11) - M(4),
-  revelation: M(14) - M(11),
-  serveuse: M(18) - M(14),
-  caisse: M(22) - M(18),
-  stock: M(24.5) - M(22),
-  patron: M(28.5) - M(24.5),
-  fonctionnalites: M(32) - M(28.5),
-  personnalisation: M(35.5) - M(32),
-  offre: M(39) - M(35.5),
-  distance: M(41.5) - M(39),
-  resultats: M(44) - M(41.5),
-  appel: M(48) - M(44),
+  accroche: MP(5),
+  probleme: MP(13) - MP(5),
+  revelation: MP(17) - MP(13),
+  serveuse: MP(22) - MP(17),
+  caisse: MP(27) - MP(22),
+  stock: MP(30) - MP(27),
+  patron: MP(35) - MP(30),
+  fonctionnalites: MP(39) - MP(35),
+  personnalisation: MP(43) - MP(39),
+  offre: MP(47) - MP(43),
+  distance: MP(50) - MP(47),
+  resultats: MP(53) - MP(50),
+  appel: MP(58) - MP(53),
 };
 export const DUREE_PROMO = Object.values(DUREES_PROMO).reduce((a, b) => a + b, 0);
