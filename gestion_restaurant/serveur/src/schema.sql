@@ -120,3 +120,21 @@ CREATE TABLE IF NOT EXISTS reglages_plateforme (
   cle VARCHAR(60) PRIMARY KEY,
   valeur TEXT NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+;
+
+-- Demandes de liaison des appareils du personnel (version 3.1) : l'employé
+-- saisit l'identifiant du restaurant, le patron accepte et choisit le poste.
+CREATE TABLE IF NOT EXISTS demandes_liaison (
+  id CHAR(36) PRIMARY KEY,
+  restaurant_id VARCHAR(40) NOT NULL,
+  nom VARCHAR(80) NOT NULL,
+  type ENUM('tablette','caisse','telephone') NOT NULL,
+  secret_empreinte CHAR(64) NOT NULL,
+  statut ENUM('attente','acceptee','refusee','expiree') NOT NULL DEFAULT 'attente',
+  jeton_remis VARCHAR(80) NULL,
+  appareil_id CHAR(36) NULL,
+  cree_le TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  traite_le TIMESTAMP(3) NULL,
+  KEY idx_demande_resto (restaurant_id, statut),
+  CONSTRAINT fk_demande_resto FOREIGN KEY (restaurant_id) REFERENCES restaurants(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci

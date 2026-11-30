@@ -50,6 +50,7 @@ export async function migrer(pool) {
     ['motif_suspension', "VARCHAR(160) NOT NULL DEFAULT ''"],
     ['notes', 'TEXT NULL'],
     ['dernier_etat', "VARCHAR(12) NOT NULL DEFAULT ''"],
+    ['patron_id', "CHAR(36) NOT NULL DEFAULT ''"],
   ]) {
     await ajouterColonne(pool, 'restaurants', colonne, definition);
   }

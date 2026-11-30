@@ -14,6 +14,7 @@ async function purger() {
   try {
     await pool.query('DELETE FROM lots_appliques WHERE applique_le < NOW() - INTERVAL 60 DAY');
     await pool.query('DELETE FROM codes_liaison WHERE expire < NOW() - INTERVAL 1 DAY');
+    await pool.query('DELETE FROM demandes_liaison WHERE cree_le < NOW() - INTERVAL 7 DAY');
   } catch (e) {
     console.error('Ménage impossible :', e.message);
   }

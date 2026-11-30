@@ -29,7 +29,7 @@ export async function demarrer() {
   const pool = creerPool(cfg.mysql);
   await migrer(pool);
   await pool.query('SET FOREIGN_KEY_CHECKS = 0');
-  for (const t of ['documents', 'lots_appliques', 'appareils', 'codes_liaison', 'essais_pin', 'paiements', 'journal_plateforme', 'super_admins', 'reglages_plateforme', 'restaurants']) await pool.query(`TRUNCATE ${t}`);
+  for (const t of ['documents', 'lots_appliques', 'appareils', 'codes_liaison', 'essais_pin', 'paiements', 'demandes_liaison', 'journal_plateforme', 'super_admins', 'reglages_plateforme', 'restaurants']) await pool.query(`TRUNCATE ${t}`);
   await pool.query('SET FOREIGN_KEY_CHECKS = 1');
   await pool.query('INSERT INTO restaurants (id, nom) VALUES (?, ?)', [RID, 'Restaurant Chez les Amani']);
   const idAdmin = crypto.randomUUID();

@@ -76,6 +76,7 @@ export const REGLAGES_DEFAUT = {
   graceDefaut: '5',
   tarifDefaut: '40000',
   quotaBaseMo: '1024',
+  adresseApp: '',
   fraisMiseEnService: '',
 };
 

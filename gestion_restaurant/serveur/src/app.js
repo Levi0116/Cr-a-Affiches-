@@ -51,7 +51,7 @@ export function creerApp(pool, cfg) {
       res.set({
         'Access-Control-Allow-Origin': origine,
         'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Session',
+        'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Session, X-Demande',
         'Access-Control-Max-Age': '86400',
         Vary: 'Origin',
       });

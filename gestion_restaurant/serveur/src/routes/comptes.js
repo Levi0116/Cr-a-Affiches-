@@ -6,6 +6,7 @@ import crypto from 'node:crypto';
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { abonnementPublic, accesCoupe, etatAbonnement, identitePublique } from '../abonnement.js';
+import { notification } from '../alertes.js';
 import { erreurBlocage, exigerAdminEnLigne, exigerAppareil, lireRoles } from '../auth.js';
 import { transaction } from '../bd.js';
 import { lireDoc, lireDocs } from '../documents.js';
@@ -114,6 +115,104 @@ export function routesComptes(pool, cfg) {
       identite: identitePublique(resto),
       abonnement: await abonnementPublic(pool, resto),
     });
+  });
+
+  // --- Appareils du personnel : demande de liaison avec l'identifiant du
+  // restaurant. Le patron l'accepte depuis son compte et choisit le poste ;
+  // l'appareil reçoit alors son jeton et reste lié au restaurant.
+  const DEMANDES_MAX = 10;
+  const DUREE_DEMANDE_H = 24;
+  r.post('/liaison-demande', limiteSensible, async (req, res) => {
+    const rid = texte(req.body?.restaurant, 40).toLowerCase();
+    const nom = texte(req.body?.nom, 60) || 'Appareil';
+    const type = TYPES.includes(req.body?.type) ? req.body.type : 'tablette';
+    const [[resto]] = await pool.query('SELECT * FROM restaurants WHERE id = ?', [rid]);
+    if (!resto) throw new ErreurApi(404, 'Aucun restaurant ne correspond à cet identifiant.', 'restaurant_inconnu');
+    const e = etatAbonnement(resto);
+    if (accesCoupe(e)) throw erreurBlocage(e);
+    await pool.query(`UPDATE demandes_liaison SET statut = 'expiree' WHERE statut = 'attente' AND cree_le < NOW() - INTERVAL ${DUREE_DEMANDE_H} HOUR`);
+    const [[n]] = await pool.query("SELECT COUNT(*) AS n FROM demandes_liaison WHERE restaurant_id = ? AND statut = 'attente'", [rid]);
+    if (Number(n.n) >= DEMANDES_MAX) throw new ErreurApi(429, 'Trop de demandes en attente pour ce restaurant : demandez au patron de les traiter.');
+    const id = crypto.randomUUID();
+    const secret = nouveauJeton();
+    await pool.query('INSERT INTO demandes_liaison (id, restaurant_id, nom, type, secret_empreinte) VALUES (?, ?, ?, ?, ?)', [id, rid, nom, type, empreinte(secret)]);
+    await ecrireServeur(pool, rid, [
+      { chemin: `demandesLiaison/${id}`, donnees: { nom, type, statut: 'attente', creeLe: horodatage() } },
+      notification('demande_liaison', 'Nouvel appareil à accepter', `« ${nom} » demande à rejoindre le restaurant (Administration → Appareils).`, 'admin'),
+    ]);
+    res.status(201).json({ id, secret, restaurant: { id: rid, nom: resto.nom }, identite: identitePublique(resto) });
+  });
+
+  /** Demande lue par l'appareil qui l'a envoyée (secret reçu à la création). */
+  async function lireDemande(req) {
+    const [[d]] = await pool.query('SELECT * FROM demandes_liaison WHERE id = ?', [texte(req.params.id, 36)]);
+    const secret = req.get('x-demande') ?? '';
+    if (!d || !secret || d.secret_empreinte !== empreinte(secret)) throw new ErreurApi(404, 'Demande introuvable.', 'demande_inconnue');
+    return d;
+  }
+
+  r.get('/liaison-demande/:id', async (req, res) => {
+    const d = await lireDemande(req);
+    if (d.statut === 'attente' && new Date(d.cree_le) < new Date(Date.now() - DUREE_DEMANDE_H * 3600_000)) {
+      await pool.query("UPDATE demandes_liaison SET statut = 'expiree' WHERE id = ?", [d.id]);
+      return res.json({ statut: 'expiree' });
+    }
+    if (d.statut !== 'acceptee') return res.json({ statut: d.statut });
+    if (!d.jeton_remis) return res.json({ statut: 'expiree' }); // déjà récupéré : refaire une demande
+    // Le jeton n'est remis qu'une fois, puis effacé du serveur.
+    await pool.query('UPDATE demandes_liaison SET jeton_remis = NULL WHERE id = ?', [d.id]);
+    const [[a]] = await pool.query('SELECT id, nom, type, admin, roles FROM appareils WHERE id = ?', [d.appareil_id]);
+    const [[resto]] = await pool.query('SELECT * FROM restaurants WHERE id = ?', [d.restaurant_id]);
+    res.json({
+      statut: 'acceptee',
+      jeton: d.jeton_remis,
+      appareil: { id: a.id, nom: a.nom, type: a.type, admin: !!a.admin, roles: lireRoles(a.roles) },
+      restaurant: { id: resto.id, nom: resto.nom },
+      identite: identitePublique(resto),
+      abonnement: await abonnementPublic(pool, resto),
+    });
+  });
+
+  r.delete('/liaison-demande/:id', async (req, res) => {
+    const d = await lireDemande(req);
+    if (d.statut === 'attente') {
+      await pool.query("UPDATE demandes_liaison SET statut = 'expiree', traite_le = CURRENT_TIMESTAMP(3) WHERE id = ?", [d.id]);
+      await ecrireServeur(pool, d.restaurant_id, [{ chemin: `demandesLiaison/${d.id}`, donnees: { statut: 'annulee' }, fusion: true }]);
+    }
+    res.json({ ok: true });
+  });
+
+  // Le patron (administrateur connecté) accepte la demande et choisit le poste.
+  r.post('/appareils/demandes/:id/accepter', appareil, admin, async (req, res) => {
+    const { rid } = req.appareil;
+    const roles = Array.isArray(req.body?.roles) ? [...new Set(req.body.roles.filter((x) => ROLES.includes(x)))] : [];
+    if (!roles.length) throw new ErreurApi(400, 'Choisissez au moins un poste pour cet appareil.');
+    const jeton = nouveauJeton();
+    const idApp = crypto.randomUUID();
+    const d = await transaction(pool, async (cx) => {
+      const [[x]] = await cx.query('SELECT * FROM demandes_liaison WHERE id = ? AND restaurant_id = ? FOR UPDATE', [texte(req.params.id, 36), rid]);
+      if (!x || x.statut !== 'attente') throw new ErreurApi(404, 'Demande introuvable ou déjà traitée.');
+      const nom = texte(req.body?.nom, 60) || x.nom;
+      await cx.query('INSERT INTO appareils (id, restaurant_id, nom, type, admin, jeton_empreinte, roles) VALUES (?, ?, ?, ?, 0, ?, ?)', [
+        idApp, rid, nom, x.type, empreinte(jeton), roles.join(','),
+      ]);
+      await cx.query("UPDATE demandes_liaison SET statut = 'acceptee', jeton_remis = ?, appareil_id = ?, traite_le = CURRENT_TIMESTAMP(3) WHERE id = ?", [jeton, idApp, x.id]);
+      return { ...x, nom };
+    });
+    await ecrireServeur(pool, rid, [
+      { chemin: `appareils/${idApp}`, donnees: { nom: d.nom, type: d.type, admin: false, roles, revoque: false, lieLe: horodatage() } },
+      { chemin: `demandesLiaison/${d.id}`, donnees: { statut: 'acceptee', traiteLe: horodatage() }, fusion: true },
+      audit(rid, req.session.nom, 'liaison_appareil', `${d.nom} (${d.type}) accepté — poste : ${roles.map((x) => LIBELLES_ROLES[x] ?? x).join(', ')}`),
+    ]);
+    res.json({ ok: true, appareil: { id: idApp, nom: d.nom, type: d.type, roles } });
+  });
+
+  r.post('/appareils/demandes/:id/refuser', appareil, admin, async (req, res) => {
+    const { rid } = req.appareil;
+    const [x] = await pool.query("UPDATE demandes_liaison SET statut = 'refusee', traite_le = CURRENT_TIMESTAMP(3) WHERE id = ? AND restaurant_id = ? AND statut = 'attente'", [texte(req.params.id, 36), rid]);
+    if (!x.affectedRows) throw new ErreurApi(404, 'Demande introuvable ou déjà traitée.');
+    await ecrireServeur(pool, rid, [{ chemin: `demandesLiaison/${texte(req.params.id, 36)}`, donnees: { statut: 'refusee', traiteLe: horodatage() }, fusion: true }]);
+    res.json({ ok: true });
   });
 
   // État de l'appareil : postes, identité du restaurant, abonnement.

@@ -67,28 +67,43 @@ Une fois connecté, ouvrez **Hébergement & réglages** et renseignez :
 - **Autoriser cette adresse** : ajoutez-la à la variable `ORIGINES` du serveur. Plusieurs adresses peuvent cohabiter, séparées par des virgules. Par exemple : `https://restaurant-chez-amani.com,https://app.monrestodjaz.com`.
 - **Adresse unique** : tous les restaurants utilisent la même adresse. Une fois l'appareil lié, l'application prend l'identité de son restaurant.
 
-## 4. Ajouter un restaurant
+## 4. Ajouter un restaurant et son personnel
 
-1. Dans la console, cliquez sur **Nouveau restaurant**.
+### a) Créer le restaurant (console)
+
+1. Cliquez sur **Nouveau restaurant**.
 2. Renseignez :
-   - le nom, le slogan, les couleurs et le logo ;
-   - le contact ;
-   - le compte du patron : son nom et son **code PIN**, de 6 à 10 chiffres ;
-   - le tarif mensuel, les mois payés d'avance (ou des jours d'essai gratuit) et le moyen de paiement.
-3. La console affiche alors :
-   - l'**identifiant du restaurant**, par exemple `le-grill-du-plateau` ;
-   - un code de liaison de secours, valable 15 minutes.
-4. Transmettez au patron l'identifiant du restaurant et son code PIN.
+   - le nom, le nom du patron, le slogan, les couleurs, le logo et le téléphone ;
+   - l'abonnement : tarif, mois payés d'avance ou jours d'essai, moyen de paiement.
+3. La console **génère automatiquement** :
+   - l'**identifiant du restaurant**, court et facile à taper, par exemple `grill-plateau-225` ;
+   - le **code du patron**, 6 chiffres.
 
-### Première connexion par le patron
+   Ce code n'est affiché qu'une fois.
+4. Transmettez ces accès au patron avec **Envoyer au patron** (le message WhatsApp est déjà rédigé) ou **Copier**.
 
-1. Le patron ouvre l'application et choisit **Première connexion**.
-2. Il saisit l'**identifiant du restaurant** et **son code**. L'appareil est lié au restaurant, et l'identité du restaurant (logo, nom, couleurs) reste enregistrée dessus.
-3. Il va ensuite dans **Administration** :
-   - **Appareils → Lier un appareil** : un QR code à scanner sur chaque tablette ou caisse ;
-   - **Comptes** : ses serveuses, caissiers, etc.
+Si le patron oublie son code : fiche du restaurant → **Code du patron** → **Générer un nouveau code**. L'ancien code ne fonctionne plus.
 
-Un employé ne peut pas faire la première connexion : la liaison par identifiant et code est réservée au compte administrateur du restaurant. Après 5 codes faux, la liaison est bloquée 15 minutes.
+### b) Le patron lie son appareil (une seule fois)
+
+1. Il ouvre l'application et saisit l'**identifiant du restaurant**.
+2. Il choisit **Je suis le patron** et tape **son code**.
+3. Son appareil est lié au restaurant pour toujours. L'application prend le logo, le nom et les couleurs du restaurant.
+
+### c) Les employés lient leurs appareils (une seule fois)
+
+1. Sur la tablette, la caisse ou le téléphone, l'employé saisit le **même identifiant du restaurant**.
+2. Il choisit **Je fais partie du personnel**, puis le type d'appareil et un nom (par exemple « Tablette terrasse »).
+3. Il touche **Envoyer la demande au patron**.
+4. Le patron reçoit une notification. Dans **Administration → Appareils**, la demande apparaît en haut. Il touche **Accepter** et choisit le **poste** de l'appareil (serveuse, caissier, gestionnaire de stock…). Il peut aussi **Refuser** un appareil inconnu.
+5. L'appareil de l'employé s'ouvre tout seul : il est lié au restaurant pour toujours.
+
+Le code ou le QR code (bouton **Lier un appareil** chez le patron) reste possible comme autre façon de faire.
+
+### d) Les comptes du personnel
+
+- **Création** : le patron crée les comptes dans **Administration → Comptes**, avec un nom, un rôle et un code PIN de 6 chiffres ou plus.
+- **Connexions suivantes** : rien à ressaisir sur un appareil lié. L'écran d'accueil affiche **seulement les comptes du poste de l'appareil**, par exemple les serveuses sur une tablette de salle. L'employé touche son nom et tape son code PIN.
 
 ## 5. Encaisser, retards, coupures
 

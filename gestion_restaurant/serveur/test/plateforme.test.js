@@ -63,11 +63,12 @@ describe('plateforme (API)', () => {
       tarifMensuel: 40000, moisPayes: 1, montantPaye: 40000, moyen: 'Wave', delaiGrace: 5,
     });
     assert.equal(r.statut, 201, JSON.stringify(r.corps));
-    assert.equal(r.corps.id, 'le-grill-du-plateau');
+    assert.match(r.corps.id, /^grill-plateau-\d{3}$/);
+    const idGrill = r.corps.id;
     assert.match(r.corps.code.code, /^[A-Z2-9]{8}$/);
     // un mauvais code PIN, ou un code d'employé non patron : refusé
-    assert.equal((await t.appel('POST', '/liaison-patron', { corps: { restaurant: 'le-grill-du-plateau', pin: '999888' } })).statut, 401);
-    const ok = await t.appel('POST', '/liaison-patron', { corps: { restaurant: 'le-grill-du-plateau', pin: '506172', nom: 'Téléphone de Konan' } });
+    assert.equal((await t.appel('POST', '/liaison-patron', { corps: { restaurant: idGrill, pin: '999888' } })).statut, 401);
+    const ok = await t.appel('POST', '/liaison-patron', { corps: { restaurant: idGrill, pin: '506172', nom: 'Téléphone de Konan' } });
     assert.equal(ok.statut, 200, JSON.stringify(ok.corps));
     assert.equal(ok.corps.appareil.admin, true);
     assert.deepEqual(ok.corps.appareil.roles, ['admin']);
@@ -122,5 +123,52 @@ describe('plateforme (API)', () => {
     // annulation du paiement : la fin revient à la veille de la période annulée
     const annule = await plateforme('DELETE', `/paiements/${fiche.corps.paiements[0].id}`);
     assert.equal(annule.corps.fin, jour(-1));
+  });
+
+  test('identifiant du restaurant et code du patron générés par la plateforme', async () => {
+    const r = await plateforme('POST', '/restaurants', { nom: 'Le Maquis du Bonheur', tarifMensuel: 35000, joursEssai: 7 });
+    assert.equal(r.statut, 201, JSON.stringify(r.corps));
+    assert.match(r.corps.id, /^bonheur-\d{3}$/);
+    assert.match(r.corps.pin, /^\d{6}$/);
+    const lien = await t.appel('POST', '/liaison-patron', { corps: { restaurant: r.corps.id, pin: r.corps.pin } });
+    assert.equal(lien.statut, 200);
+    // code oublié : nouveau code, l'ancien ne marche plus
+    const n = await plateforme('POST', `/restaurants/${r.corps.id}/code-patron`);
+    assert.match(n.corps.pin, /^\d{6}$/);
+    assert.equal((await t.appel('POST', '/liaison-patron', { corps: { restaurant: r.corps.id, pin: r.corps.pin } })).statut, n.corps.pin === r.corps.pin ? 200 : 401);
+    assert.equal((await t.appel('POST', '/liaison-patron', { corps: { restaurant: r.corps.id, pin: n.corps.pin } })).statut, 200);
+  });
+
+  test('employé : demande avec l’identifiant du restaurant, acceptée par le patron avec un poste', async () => {
+    const inconnu = await t.appel('POST', '/liaison-demande', { corps: { restaurant: 'nexiste-pas', nom: 'Tablette' } });
+    assert.equal(inconnu.statut, 404);
+    const dem = await t.appel('POST', '/liaison-demande', { corps: { restaurant: RID, nom: 'Tablette terrasse', type: 'tablette' } });
+    assert.equal(dem.statut, 201, JSON.stringify(dem.corps));
+    const suivi = (secret = dem.corps.secret) => t.appel('GET', `/liaison-demande/${dem.corps.id}`, { entetes: { 'x-demande': secret } });
+    assert.equal((await suivi()).corps.statut, 'attente');
+    assert.equal((await suivi('mauvais-secret')).statut, 404);
+    // le patron accepte (administrateur connecté en ligne)
+    const tel = await t.lier({ type: 'telephone', admin: true });
+    const s = (await t.connecter(tel.jeton, t.idAdmin, PIN_ADMIN)).corps.session;
+    const sansPoste = await t.appel('POST', `/appareils/demandes/${dem.corps.id}/accepter`, { jeton: tel.jeton, session: s, corps: { roles: [] } });
+    assert.equal(sansPoste.statut, 400);
+    const ok = await t.appel('POST', `/appareils/demandes/${dem.corps.id}/accepter`, { jeton: tel.jeton, session: s, corps: { roles: ['serveuse'] } });
+    assert.equal(ok.statut, 200, JSON.stringify(ok.corps));
+    const lie = await suivi();
+    assert.equal(lie.corps.statut, 'acceptee');
+    assert.deepEqual(lie.corps.appareil.roles, ['serveuse']);
+    // jeton remis une seule fois
+    assert.equal((await suivi()).corps.statut, 'expiree');
+    const etatApp = await t.appel('GET', '/appareil', { jeton: lie.corps.jeton });
+    assert.equal(etatApp.statut, 200);
+    assert.deepEqual(etatApp.corps.appareil.roles, ['serveuse']);
+    // demande refusée
+    const dem2 = await t.appel('POST', '/liaison-demande', { corps: { restaurant: RID, nom: 'Téléphone inconnu', type: 'telephone' } });
+    assert.equal((await t.appel('POST', `/appareils/demandes/${dem2.corps.id}/refuser`, { jeton: tel.jeton, session: s })).statut, 200);
+    assert.equal((await t.appel('GET', `/liaison-demande/${dem2.corps.id}`, { entetes: { 'x-demande': dem2.corps.secret } })).corps.statut, 'refusee');
+    // un employé ne peut pas accepter
+    const dem3 = await t.appel('POST', '/liaison-demande', { corps: { restaurant: RID, nom: 'X' } });
+    const sServeuse = (await t.connecter(lie.corps.jeton, t.idServeuse, '739204')).corps.session;
+    assert.equal((await t.appel('POST', `/appareils/demandes/${dem3.corps.id}/accepter`, { jeton: lie.corps.jeton, session: sServeuse, corps: { roles: ['serveuse'] } })).statut, 403);
   });
 });

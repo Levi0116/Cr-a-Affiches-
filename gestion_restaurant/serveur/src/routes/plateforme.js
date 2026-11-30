@@ -12,7 +12,7 @@ import {
   ajouterMois, aujourdhui, ecrireReglages, etatAbonnement, identitePublique, jourIso, journaliser, lireReglages, periodePaiement,
   REGLAGES_DEFAUT, verifierEtats,
 } from '../abonnement.js';
-import { COULEUR_VALIDE, creerCodeLiaison, creerRestaurant, identifiantDepuisNom, verifierLogo } from '../restaurants.js';
+import { COULEUR_VALIDE, creerCodeLiaison, creerRestaurant, genererIdentifiant, genererPin, reinitialiserCodePatron, verifierLogo } from '../restaurants.js';
 import { ErreurApi, hacherPin, lireSession, pinCorrect, signerSession } from '../securite.js';
 
 const texte = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
@@ -150,7 +150,10 @@ export function routesPlateforme(pool, cfg) {
   r.post('/restaurants', exiger, async (req, res) => {
     const b = req.body ?? {};
     const nom = texte(b.nom, 120);
-    const id = texte(b.id, 40) || identifiantDepuisNom(nom);
+    if (nom.length < 2) throw new ErreurApi(400, 'Nom du restaurant trop court.');
+    // Identifiant du restaurant et code du patron générés par la plateforme.
+    const id = texte(b.id, 40) || (await genererIdentifiant(pool, nom));
+    const pin = texte(b.pin, 12) || genererPin();
     const mois = entier(b.moisPayes ?? 0, 0, 36) ?? 0;
     const essai = entier(b.joursEssai ?? 0, 0, 60) ?? 0;
     const debut = JOUR.test(b.debut ?? '') ? b.debut : aujourdhui();
@@ -163,7 +166,7 @@ export function routesPlateforme(pool, cfg) {
       id,
       nom,
       admin: texte(b.admin, 60) || 'Gérant',
-      pin: texte(b.pin, 12),
+      pin,
       slogan: texte(b.slogan, 160),
       prestations: texte(b.prestations, 160),
       couleurPrincipale: texte(b.couleurPrincipale, 7),
@@ -309,6 +312,14 @@ export function routesPlateforme(pool, cfg) {
     await journaliser(pool, { rid: p.restaurant_id, type: 'paiement_annule', message: `Paiement de ${p.montant} F annulé (fin ramenée au ${finPrecedente})`, auteur: req.proprio.nom });
     await verifierEtats(pool);
     res.json({ ok: true, fin: finPrecedente });
+  });
+
+  // Code du patron oublié : nouveau code généré, affiché une seule fois.
+  r.post('/restaurants/:id/code-patron', exiger, async (req, res) => {
+    const resto = await lireResto(req.params.id);
+    const r2 = await reinitialiserCodePatron(pool, resto.id);
+    await journaliser(pool, { rid: resto.id, type: 'securite', message: `${resto.nom} : nouveau code du patron (${r2.admin}) généré`, auteur: req.proprio.nom });
+    res.json(r2);
   });
 
   r.post('/restaurants/:id/code-liaison', exiger, async (req, res) => {

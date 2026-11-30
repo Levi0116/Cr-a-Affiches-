@@ -133,6 +133,11 @@ class _RacineServeurState extends State<RacineServeur> {
       final e = _abonnement.etatActuel;
       if (e != _etatAffiche && mounted) setState(() => _etatAffiche = e);
     });
+    if (v['demande'] != null) {
+      try {
+        _demande = DemandeEnCours.depuisJson(jsonDecode(v['demande']!) as Map<String, dynamic>);
+      } catch (_) {}
+    }
     if (v['jeton'] != null && v['restaurant'] != null) {
       _liaison = _Liaison(
         v['jeton']!,
@@ -153,6 +158,41 @@ class _RacineServeurState extends State<RacineServeur> {
   /// Première connexion du restaurant : le patron (identifiant + code PIN).
   Future<void> _lierPatron(String restaurant, String pin) async =>
       _enregistrerLiaison(await _api.lierPatron(restaurant: restaurant, pin: pin, nom: 'Appareil du patron'));
+
+  DemandeEnCours? _demande;
+
+  /// Appareil du personnel : demande envoyée au patron du restaurant.
+  Future<DemandeEnCours> _demander(String restaurant, String nom, String type) async {
+    final r = await _api.demanderLiaison(restaurant: restaurant, nom: nom, type: type);
+    final d = DemandeEnCours(
+      id: r['id'] as String,
+      secret: r['secret'] as String,
+      restaurant: restaurant,
+      nomRestaurant: (r['restaurant'] as Map?)?['nom'] as String? ?? '',
+      nomAppareil: nom,
+    );
+    _demande = d;
+    await _reglages?.ecrire('demande', jsonEncode(d.versJson()));
+    return d;
+  }
+
+  /// Réponse du patron : la liaison est enregistrée dès qu'il accepte.
+  Future<String> _suivre(DemandeEnCours d) async {
+    final r = await _api.suivreDemande(d.id, d.secret);
+    final statut = r['statut'] as String? ?? 'attente';
+    if (statut == 'acceptee') await _enregistrerLiaison(r);
+    if (statut != 'attente') {
+      _demande = null;
+      await _reglages?.supprimerTout(['demande']);
+    }
+    return statut;
+  }
+
+  Future<void> _annulerDemande(DemandeEnCours d) async {
+    _demande = null;
+    await _reglages?.supprimerTout(['demande']);
+    await _api.annulerDemande(d.id, d.secret);
+  }
 
   /// Garde la liaison, l'identité du restaurant et son abonnement sur l'appareil.
   Future<void> _enregistrerLiaison(Map<String, dynamic> r) async {
@@ -242,6 +282,10 @@ class _RacineServeurState extends State<RacineServeur> {
         accueil: EcranLiaison(
           lier: _lier,
           lierPatron: _lierPatron,
+          demander: _demander,
+          suivre: _suivre,
+          annuler: _annulerDemande,
+          demandeInitiale: _demande,
           onLie: () async {
             // Redémarrage : l'identité du restaurant (thème, nom, logo) s'applique partout.
             if (rechargerPage()) return;

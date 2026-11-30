@@ -444,12 +444,12 @@ const optionsMoyens = (choisi) => MOYENS.map((m) => `<option ${m === choisi ? 's
 function dialogueNouveau() {
   const g = etat.reglages || {};
   const d = dialogue(`
-    ${enteteDlg('resto', 'orange', 'Nouveau restaurant', 'Le patron fera ensuite la première connexion avec l’identifiant du restaurant et son code.')}
+    ${enteteDlg('resto', 'orange', 'Nouveau restaurant', 'Le patron fera la première connexion ; il ajoutera ensuite ses appareils et son personnel.')}
     <form class="form" id="f">
       <div class="etape">1 · Identité</div>
       <div class="deux">
         <label>Nom du restaurant<input name="nom" required maxlength="120" placeholder="Le Grill du Plateau"></label>
-        <label>Identifiant <span class="aide">(saisi par le patron à la 1re connexion)</span><input name="id" pattern="[a-z0-9-]{3,40}" placeholder="le-grill-du-plateau"></label>
+        <label>Nom du patron <span class="aide">(son compte dans l’application)</span><input name="admin" value="Patron" maxlength="60"></label>
       </div>
       <div class="deux">
         <label>Slogan<input name="slogan" maxlength="160" placeholder="Les meilleures grillades d’Abidjan"></label>
@@ -465,14 +465,9 @@ function dialogueNouveau() {
         <label>Téléphone / WhatsApp<input name="telephone" maxlength="40" placeholder="+225 …"></label>
         <label>Ville<input name="ville" maxlength="80" placeholder="Abidjan"></label>
       </div>
+      <div class="bandeau bleu" style="margin:0">${ic('info')} L’identifiant du restaurant et le code du patron sont générés automatiquement à la création.</div>
       <hr class="separateur">
-      <div class="etape">2 · Compte du patron</div>
-      <div class="deux">
-        <label>Nom<input name="admin" value="Patron" maxlength="60"></label>
-        <label>Code PIN <span class="aide">(6 à 10 chiffres, à transmettre au patron)</span><input name="pin" inputmode="numeric" pattern="[0-9]{6,10}" required></label>
-      </div>
-      <hr class="separateur">
-      <div class="etape">3 · Abonnement</div>
+      <div class="etape">2 · Abonnement</div>
       <div class="trois">
         <label>Tarif mensuel (F)<input name="tarifMensuel" type="number" min="0" step="500" value="${esc(g.tarifDefaut || 40000)}"></label>
         <label>Début<input name="debut" type="date" value="${aujourdhui()}"></label>
@@ -493,8 +488,6 @@ function dialogueNouveau() {
     </form>`, { large: true });
   const f = d.querySelector('#f');
   const montant = f.elements.montantPaye;
-  const idAuto = () => f.elements.nom.value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
-  f.elements.nom.addEventListener('input', () => (f.elements.id.placeholder = idAuto() || 'le-grill-du-plateau'));
   const majMontant = () => (montant.placeholder = String((Number(f.elements.tarifMensuel.value) || 0) * (Number(f.elements.moisPayes.value) || 0)));
   f.elements.tarifMensuel.addEventListener('input', majMontant);
   f.elements.moisPayes.addEventListener('input', majMontant);
@@ -507,23 +500,47 @@ function dialogueNouveau() {
       if (v.moisPayes > 0 && v.montantPaye === undefined) v.montantPaye = Number(montant.placeholder);
       const r = await api('POST', 'restaurants', v);
       d.close();
-      afficherCreation(v.nom, r);
+      afficherAcces(v.nom, r, v.telephone, true);
       rendre();
     }, d.querySelector('#err'));
   });
 }
 
-function afficherCreation(nom, r) {
-  dialogue(`
-    ${enteteDlg('ok', 'vert', `« ${esc(nom)} » est prêt`, 'Transmettez ces informations au patron.')}
-    <div class="grille" style="grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
-      <div class="carte" style="box-shadow:none"><div class="aide">Identifiant du restaurant</div><div style="font-size:20px;font-weight:800;margin-top:6px;word-break:break-all">${esc(r.id)}</div></div>
-      <div class="carte" style="box-shadow:none"><div class="aide">Compte</div><div style="font-size:20px;font-weight:800;margin-top:6px">${esc(r.admin)} + son code PIN</div></div>
+/** Message WhatsApp au patron : adresse de l'application, identifiant et code. */
+function lienAcces(telephone, nomResto, acces) {
+  const tel = String(telephone || '').replace(/[^\d]/g, '');
+  const g = etat.reglages || {};
+  const texte = `Bienvenue sur ${g.nomPlateforme || 'MonRestoDjaz'} ! Voici les accès de « ${nomResto} ».\n`
+    + `1. Ouvrez ${g.adresseApp || 'l’application'} sur votre téléphone.\n`
+    + '2. Choisissez « Je suis le patron ».\n'
+    + `3. Identifiant du restaurant : ${acces.id}\n4. Votre code patron : ${acces.pin}\n`
+    + 'Gardez ce code secret. Vous ajouterez ensuite vous-même vos appareils et votre personnel.';
+  const numero = tel.length >= 8 ? (tel.length <= 10 ? `225${tel}` : tel) : '';
+  return `https://wa.me/${numero}?text=${encodeURIComponent(texte)}`;
+}
+
+/** Identifiant du restaurant + code du patron (affichés une seule fois). */
+function afficherAcces(nom, acces, telephone, creation = false) {
+  const d = dialogue(`
+    ${enteteDlg('ok', 'vert', creation ? `« ${esc(nom)} » est prêt` : 'Nouveau code du patron', 'Transmettez ces accès au patron. Le code ne sera plus affiché ensuite.')}
+    <div class="grille" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:14px">
+      <div class="carte" style="box-shadow:none;text-align:center"><div class="aide">Identifiant du restaurant</div><div class="code-liaison" style="font-size:22px;letter-spacing:1px;margin-top:8px;word-break:break-all">${esc(acces.id)}</div></div>
+      <div class="carte" style="box-shadow:none;text-align:center"><div class="aide">Code du patron${acces.admin ? ` (${esc(acces.admin)})` : ''}</div><div class="code-liaison" style="font-size:30px;margin-top:8px">${esc(acces.pin)}</div></div>
     </div>
-    <p>Dans l’application, le patron choisit <strong>Première connexion</strong>, saisit l’identifiant et son code. Il ajoute ensuite lui-même ses appareils et son personnel.</p>
-    <p class="aide">Code de liaison de secours (15 min) :</p>
-    <div class="code-liaison">${esc(r.code.code)}</div>
-    <div class="actions"><button class="btn principal" data-fermer>Terminé</button></div>`);
+    <p>Dans l’application, le patron choisit <strong>Je suis le patron</strong>, saisit l’identifiant et son code. Son appareil reste ensuite lié au restaurant ; il ajoute lui-même ses appareils et son personnel.</p>
+    <div class="actions">
+      <button class="btn clair" id="copier">${ic('telechargement')} Copier</button>
+      <a class="btn whatsapp" href="${esc(lienAcces(telephone, nom, acces))}" target="_blank" rel="noopener">${ic('whatsapp')} Envoyer au patron</a>
+      <button class="btn principal" data-fermer>Terminé</button>
+    </div>`);
+  d.querySelector('#copier').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(`Restaurant : ${nom}\nIdentifiant : ${acces.id}\nCode du patron : ${acces.pin}`);
+      toast('Accès copiés.');
+    } catch {
+      toast('Copie impossible : notez les accès à la main.', true);
+    }
+  });
 }
 
 // ---------------------------------------------------------------- paiement
@@ -595,7 +612,7 @@ async function ecranRestaurant(id, onglet = 'abonnement') {
         <div class="actions">
           <button class="btn vert" id="payer">${ic('argent')} Encaisser</button>
           ${wa && a.etat !== 'illimite' ? `<a class="btn whatsapp" href="${esc(wa)}" target="_blank" rel="noopener">${ic('whatsapp')} Relancer</a>` : ''}
-          <button class="btn clair" id="code">${ic('lien')} Lier le patron</button>
+          <button class="btn clair" id="code">${ic('verrou')} Code du patron</button>
           ${r.suspendu ? `<button class="btn clair" id="reactiver">${ic('lecture')} Réactiver</button>` : `<button class="btn clair" id="suspendre">${ic('pause')} Suspendre</button>`}
         </div>
       </div>
@@ -837,23 +854,17 @@ function listeJournal(lignes, avecResto = false) {
 
 function dialogueCode(r, apres) {
   const d = dialogue(`
-    ${enteteDlg('lien', 'bleu', 'Lier l’appareil du patron', esc(r.nom))}
-    <div class="bandeau bleu">${ic('info')} Le plus simple : dans l’application, le patron choisit « Première connexion », saisit l’identifiant <strong>&nbsp;${esc(r.id)}&nbsp;</strong> et son code PIN. Le code ci-dessous est une alternative.</div>
-    <form class="form" id="f">
-      <label>Nom de l’appareil<input name="nom" value="Téléphone du patron" maxlength="60"></label>
-      <div class="erreur" id="err"></div>
-      <div class="actions"><button type="button" class="btn clair" data-fermer>Annuler</button><button class="btn principal">Créer un code de liaison</button></div>
-    </form>`);
-  const f = d.querySelector('#f');
-  f.addEventListener('submit', (e) => {
-    e.preventDefault();
-    action(f.querySelector('.principal'), async () => {
-      const code = await api('POST', `restaurants/${encodeURIComponent(r.id)}/code-liaison`, lireFormulaire(f));
-      d.close();
-      dialogue(`${enteteDlg('lien', 'bleu', 'Code de liaison du patron', 'Valable 15 minutes, à saisir sur l’appareil du patron.')}<div class="code-liaison">${esc(code.code)}</div><div class="actions"><button class="btn principal" data-fermer>Terminé</button></div>`);
-      apres();
-    }, d.querySelector('#err'));
-  });
+    ${enteteDlg('verrou', 'bleu', 'Accès du patron', esc(r.nom))}
+    <p>Identifiant du restaurant : <strong>${esc(r.id)}</strong></p>
+    <p class="aide">Le code du patron n’est jamais conservé en clair. S’il l’a oublié, générez-en un nouveau : l’ancien ne fonctionnera plus.</p>
+    <div class="erreur" id="err"></div>
+    <div class="actions"><button type="button" class="btn clair" data-fermer>Fermer</button><button class="btn principal" id="nouveauCode">${ic('verrou')} Générer un nouveau code</button></div>`);
+  d.querySelector('#nouveauCode').addEventListener('click', (e) => action(e.currentTarget, async () => {
+    const x = await api('POST', `restaurants/${encodeURIComponent(r.id)}/code-patron`);
+    d.close();
+    afficherAcces(r.nom, { id: r.id, pin: x.pin, admin: x.admin }, r.telephone);
+    apres();
+  }, d.querySelector('#err')));
 }
 
 // ---------------------------------------------------------------- paiements
@@ -954,6 +965,7 @@ async function ecranReglages() {
         <div class="titre-carte"><h2>Contact affiché aux clients</h2></div>
         <p class="aide" style="margin:0">Visible sur l’écran de blocage, le bandeau de retard, les relances WhatsApp et les reçus.</p>
         <label>Nom de la plateforme<input name="nomPlateforme" value="${esc(g.nomPlateforme)}"></label>
+        <label>Adresse de l’application <span class="aide">(envoyée aux patrons)</span><input name="adresseApp" value="${esc(g.adresseApp)}" placeholder="https://app.monrestodjaz.com"></label>
         <div class="deux">
           <label>Téléphone / WhatsApp<input name="contactTelephone" value="${esc(g.contactTelephone)}" placeholder="+225 01 40 68 49 67"></label>
           <label>E-mail<input name="contactEmail" type="email" value="${esc(g.contactEmail)}"></label>

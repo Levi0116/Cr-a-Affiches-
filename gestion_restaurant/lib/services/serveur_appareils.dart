@@ -63,6 +63,11 @@ abstract class ServeurAppareils {
 
   Future<CodeLiaison> creerCode({required String nom, required TypeAppareil type, bool admin = false, Set<Role>? postes});
   Future<void> revoquer(String idAppareil);
+
+  /// Demande de liaison d'un appareil du personnel : le patron l'accepte et
+  /// choisit le poste (seuls les comptes de ce poste s'afficheront dessus).
+  Future<void> accepterDemande(String id, {required Set<Role> postes, String? nom});
+  Future<void> refuserDemande(String id);
 }
 
 /// Postes lus depuis le serveur ou le stockage (« serveuse,admin »).
@@ -162,14 +167,22 @@ class ServeurApi implements ServeurAppareils {
   Future<void> supprimerEmploye(String id) => _admin(() => api.supprimerEmploye(id));
 
   @override
-  Future<CodeLiaison> creerCode({required String nom, required TypeAppareil type, bool admin = false, Set<Role>? postes}) =>
-      _admin(() async {
+  Future<CodeLiaison> creerCode({required String nom, required TypeAppareil type, bool admin = false, Set<Role>? postes}) => _admin(() async {
     final r = await api.creerCodeLiaison(type: type.name, nom: nom.trim(), admin: admin, roles: postes?.map((p) => p.name).toList());
     return CodeLiaison(code: r['code'] as String, expire: DateTime.parse(r['expire'] as String).toLocal());
   });
 
   @override
   Future<void> revoquer(String idAppareil) => _admin(() => api.retirerAppareil(idAppareil));
+
+  @override
+  Future<void> accepterDemande(String id, {required Set<Role> postes, String? nom}) {
+    if (postes.isEmpty) throw ErreurMetier('Choisissez au moins un poste pour cet appareil.');
+    return _admin(() => api.accepterDemande(id, roles: postes.map((p) => p.name).toList(), nom: nom));
+  }
+
+  @override
+  Future<void> refuserDemande(String id) => _admin(() => api.refuserDemande(id));
 }
 
 // ======================================================= Démonstration
@@ -200,8 +213,7 @@ class ServeurDemo implements ServeurAppareils {
   @override
   void deconnecter() => db.fs.auteur = null;
 
-  Future<List<Employe>> _actifs() async =>
-      (await db.employes.get()).docs.map(Employe.fromDoc).where((e) => !e.supprime).toList();
+  Future<List<Employe>> _actifs() async => (await db.employes.get()).docs.map(Employe.fromDoc).where((e) => !e.supprime).toList();
 
   Future<void> _pinLibre(String pin, [String? sauf]) async {
     for (final e in await _actifs()) {
@@ -275,6 +287,24 @@ class ServeurDemo implements ServeurAppareils {
   }
 
   @override
-  Future<void> revoquer(String idAppareil) =>
-      db.appareils.doc(idAppareil).set({'revoque': true, 'revoqueLe': Timestamp.now()}, const SetOptions(merge: true));
+  Future<void> revoquer(String idAppareil) => db.appareils.doc(idAppareil).set({'revoque': true, 'revoqueLe': Timestamp.now()}, const SetOptions(merge: true));
+
+  @override
+  Future<void> accepterDemande(String id, {required Set<Role> postes, String? nom}) async {
+    if (postes.isEmpty) throw ErreurMetier('Choisissez au moins un poste pour cet appareil.');
+    final d = (await db.col('demandesLiaison').doc(id).get()).data() ?? {};
+    await db.appareils.doc('demo-$id').set({
+      'nom': (nom?.trim().isNotEmpty ?? false) ? nom!.trim() : d['nom'] ?? 'Appareil',
+      'type': d['type'] ?? 'tablette',
+      'admin': false,
+      'roles': [for (final p in postes) p.name],
+      'revoque': false,
+      'lieLe': Timestamp.now(),
+    });
+    await db.col('demandesLiaison').doc(id).set({'statut': 'acceptee', 'traiteLe': Timestamp.now()}, const SetOptions(merge: true));
+  }
+
+  @override
+  Future<void> refuserDemande(String id) =>
+      db.col('demandesLiaison').doc(id).set({'statut': 'refusee', 'traiteLe': Timestamp.now()}, const SetOptions(merge: true));
 }

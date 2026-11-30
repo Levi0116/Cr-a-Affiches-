@@ -21,6 +21,31 @@ export function identifiantDepuisNom(nom) {
     .slice(0, 40);
 }
 
+const MOTS_VIDES = new Set(['le', 'la', 'les', 'de', 'du', 'des', 'chez', 'l', 'au', 'aux', 'et', 'restaurant', 'maquis', 'resto']);
+
+/**
+ * Identifiant court et facile à taper, généré à partir du nom :
+ * « Le Grill du Plateau » → « grill-plateau-482 ». Unique sur la plateforme.
+ */
+export async function genererIdentifiant(pool, nom) {
+  const mots = identifiantDepuisNom(nom).split('-').filter((m) => m && !MOTS_VIDES.has(m));
+  const base = (mots.slice(0, 2).join('-') || 'resto').slice(0, 24);
+  for (let essai = 0; essai < 50; essai++) {
+    const id = `${base}-${crypto.randomInt(100, 1000)}`;
+    const [deja] = await pool.query('SELECT id FROM restaurants WHERE id = ?', [id]);
+    if (!deja.length) return id;
+  }
+  return `${base}-${crypto.randomInt(10_000, 100_000)}`;
+}
+
+/** Code PIN du patron (6 chiffres, jamais une suite ou un motif trop simple). */
+export function genererPin() {
+  for (;;) {
+    const pin = String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
+    if (!verifierFormatPin(pin)) return pin;
+  }
+}
+
 /** Logo : image PNG/JPEG/WebP/SVG en data URL, 400 Ko au plus. */
 export function verifierLogo(logo) {
   if (logo === undefined || logo === null || logo === '') return null;
@@ -54,6 +79,7 @@ export async function creerRestaurant(pool, o) {
     ],
   );
   const idAdmin = crypto.randomUUID();
+  await pool.query('UPDATE restaurants SET patron_id = ? WHERE id = ?', [idAdmin, id]);
   await ecrireServeur(pool, id, [
     {
       chemin: '@',
@@ -75,7 +101,30 @@ export async function creerRestaurant(pool, o) {
   ]);
   const code = await creerCodeLiaison(pool, id, { nom: `Téléphone de ${admin}`, type: 'telephone', admin: true });
   // Le patron peut aussi lier son appareil avec l'identifiant du restaurant + son code PIN.
-  return { id, admin, code };
+  return { id, admin, pin, code };
+}
+
+/** Nouveau code PIN pour le patron (code oublié) : renvoyé une seule fois. */
+export async function reinitialiserCodePatron(pool, rid) {
+  const [[resto]] = await pool.query('SELECT patron_id FROM restaurants WHERE id = ?', [rid]);
+  if (!resto) throw new ErreurApi(404, 'Restaurant introuvable.');
+  let patronId = resto.patron_id;
+  let nom = '';
+  const [admins] = await pool.query(
+    `SELECT chemin, JSON_UNQUOTE(JSON_EXTRACT(donnees, '$.nom')) AS nom FROM documents
+      WHERE restaurant_id = ? AND collection = 'employes' AND JSON_UNQUOTE(JSON_EXTRACT(donnees, '$.role')) = 'admin'
+        AND COALESCE(JSON_EXTRACT(donnees, '$.supprime'), false) = false ORDER BY maj`,
+    [rid],
+  );
+  const patron = admins.find((a) => a.chemin === `employes/${patronId}`) ?? admins[0];
+  if (!patron) throw new ErreurApi(404, 'Aucun compte patron dans ce restaurant.');
+  patronId = patron.chemin.slice('employes/'.length);
+  nom = patron.nom;
+  const pin = genererPin();
+  await ecrireServeur(pool, rid, [{ chemin: `employes/${patronId}`, donnees: { pinVerif: hacherPin(pin), actif: true, modifieLe: horodatage() }, fusion: true }]);
+  await pool.query('UPDATE restaurants SET patron_id = ? WHERE id = ?', [patronId, rid]);
+  await pool.query('DELETE FROM essais_pin WHERE restaurant_id = ?', [rid]);
+  return { pin, admin: nom };
 }
 
 /** Code de liaison (15 min) créé par la plateforme, ex. pour le téléphone du gérant. */

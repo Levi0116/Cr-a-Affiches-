@@ -29,23 +29,26 @@ class PageAppareils extends ConsumerWidget {
         EnTetePage(
           titre: 'Appareils',
           description: 'Tablettes, ordinateur de caisse et téléphones liés au restaurant. Un appareil perdu se retire en un clic.',
-          action: GradientActionButton(
-            label: 'Lier un appareil',
-            icone: Icons.qr_code_2_rounded,
-            onPressed: () => _lier(context, ref),
-          ),
+          action: GradientActionButton(label: 'Lier un appareil', icone: Icons.qr_code_2_rounded, onPressed: () => _lier(context, ref)),
         ),
+        // Appareils du personnel qui ont saisi l'identifiant du restaurant.
+        ref
+            .watch(demandesLiaisonProvider)
+            .maybeWhen(
+              data: (demandes) => demandes.isEmpty
+                  ? const SizedBox.shrink()
+                  : Padding(
+                      padding: const EdgeInsets.only(bottom: 20),
+                      child: _DemandesEnAttente(demandes: demandes, accepter: (d) => _accepter(context, ref, d), refuser: (d) => _refuser(context, ref, d)),
+                    ),
+              orElse: () => const SizedBox.shrink(),
+            ),
         async.when(
           loading: () => const Chargement(),
           error: (e, _) => Chargement(erreur: e),
           data: (liste) {
             if (liste.isEmpty) {
-              return PanneauCaisse(
-                child: Text(
-                  'Aucun appareil lié pour l’instant.',
-                  style: AppTypo.etiquette(p.texteSecondaire, taille: 15),
-                ),
-              );
+              return PanneauCaisse(child: Text('Aucun appareil lié pour l’instant.', style: AppTypo.etiquette(p.texteSecondaire, taille: 15)));
             }
             return Wrap(
               spacing: 14,
@@ -99,21 +102,9 @@ class PageAppareils extends ConsumerWidget {
                 const SizedBox(height: 14),
                 SegmentedButton<TypeAppareil>(
                   segments: const [
-                    ButtonSegment(
-                      value: TypeAppareil.tablette,
-                      icon: Icon(Icons.tablet_android_rounded),
-                      label: Text('Tablette'),
-                    ),
-                    ButtonSegment(
-                      value: TypeAppareil.caisse,
-                      icon: Icon(Icons.desktop_windows_rounded),
-                      label: Text('Caisse'),
-                    ),
-                    ButtonSegment(
-                      value: TypeAppareil.telephone,
-                      icon: Icon(Icons.smartphone_rounded),
-                      label: Text('Téléphone'),
-                    ),
+                    ButtonSegment(value: TypeAppareil.tablette, icon: Icon(Icons.tablet_android_rounded), label: Text('Tablette')),
+                    ButtonSegment(value: TypeAppareil.caisse, icon: Icon(Icons.desktop_windows_rounded), label: Text('Caisse')),
+                    ButtonSegment(value: TypeAppareil.telephone, icon: Icon(Icons.smartphone_rounded), label: Text('Téléphone')),
                   ],
                   selected: {type},
                   onSelectionChanged: (v) => setState(() {
@@ -148,9 +139,7 @@ class PageAppareils extends ConsumerWidget {
                       FilterChip(
                         label: Text(r.libelle),
                         selected: postes.contains(r),
-                        onSelected: (r == Role.admin && admin)
-                            ? null
-                            : (v) => setState(() => v ? postes.add(r) : postes.remove(r)),
+                        onSelected: (r == Role.admin && admin) ? null : (v) => setState(() => v ? postes.add(r) : postes.remove(r)),
                       ),
                   ],
                 ),
@@ -169,15 +158,72 @@ class PageAppareils extends ConsumerWidget {
       afficherMessage(context, 'Choisissez au moins un poste pour cet appareil', erreur: true);
       return;
     }
-    final code = await essayer(
-      context,
-      () => ref.read(serveurAppareilsProvider).creerCode(nom: nom.text, type: type, admin: admin, postes: postes),
-    );
+    final code = await essayer(context, () => ref.read(serveurAppareilsProvider).creerCode(nom: nom.text, type: type, admin: admin, postes: postes));
     if (code == null || !context.mounted) return;
     await showDialog<void>(
       context: context,
       builder: (_) => _DialogueQr(code: code, nom: nom.text.trim()),
     );
+  }
+
+  Future<void> _accepter(BuildContext context, WidgetRef ref, DemandeLiaison d) async {
+    final nom = TextEditingController(text: d.nom);
+    var postes = switch (d.type) {
+      'caisse' => {Role.caissier},
+      _ => {Role.serveuse},
+    };
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => AlertDialog(
+          title: const Text('Accepter cet appareil'),
+          content: SizedBox(
+            width: 440,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  controller: nom,
+                  decoration: const InputDecoration(labelText: 'Nom de l’appareil'),
+                ),
+                const SizedBox(height: 16),
+                Text('Poste de l’appareil', style: AppTypo.etiquette(context.pal.texte, taille: 14, poids: FontWeight.w700)),
+                Text(
+                  'Seuls les comptes de ces postes apparaîtront sur cet appareil. Créez les comptes de votre personnel dans « Comptes ».',
+                  style: AppTypo.etiquette(context.pal.texteSecondaire, taille: 12, poids: FontWeight.w500),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final r in Role.values)
+                      FilterChip(label: Text(r.libelle), selected: postes.contains(r), onSelected: (v) => setState(() => v ? postes.add(r) : postes.remove(r))),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Accepter')),
+          ],
+        ),
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    await essayer(
+      context,
+      () => ref.read(serveurAppareilsProvider).accepterDemande(d.id, postes: postes, nom: nom.text),
+      succes: 'Appareil accepté : il est maintenant lié au restaurant',
+    );
+  }
+
+  Future<void> _refuser(BuildContext context, WidgetRef ref, DemandeLiaison d) async {
+    final ok = await confirmer(context, 'Refuser « ${d.nom} » ?', 'Cet appareil ne pourra pas accéder au restaurant.');
+    if (!ok || !context.mounted) return;
+    await essayer(context, () => ref.read(serveurAppareilsProvider).refuserDemande(d.id), succes: 'Demande refusée');
   }
 
   Future<void> _retirer(BuildContext context, WidgetRef ref, Appareil a) async {
@@ -328,10 +374,7 @@ class _DialogueQrState extends State<_DialogueQr> {
                   data: widget.code.contenuQr,
                   size: 220,
                   eyeStyle: QrEyeStyle(eyeShape: QrEyeShape.square, color: identite.secondaire),
-                  dataModuleStyle: QrDataModuleStyle(
-                    dataModuleShape: QrDataModuleShape.circle,
-                    color: identite.secondaire,
-                  ),
+                  dataModuleStyle: QrDataModuleStyle(dataModuleShape: QrDataModuleShape.circle, color: identite.secondaire),
                 ),
               ),
             ),
@@ -346,6 +389,86 @@ class _DialogueQrState extends State<_DialogueQr> {
         ),
       ),
       actions: [FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Terminé'))],
+    );
+  }
+}
+
+/// Appareils du personnel en attente : le patron accepte (en choisissant le
+/// poste) ou refuse.
+class _DemandesEnAttente extends StatelessWidget {
+  final List<DemandeLiaison> demandes;
+  final void Function(DemandeLiaison) accepter;
+  final void Function(DemandeLiaison) refuser;
+  const _DemandesEnAttente({required this.demandes, required this.accepter, required this.refuser});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    IconData icone(String t) => switch (t) {
+      'caisse' => Icons.desktop_windows_rounded,
+      'telephone' => Icons.smartphone_rounded,
+      _ => Icons.tablet_android_rounded,
+    };
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: identite.principale.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(identite.arrondi),
+        border: Border.all(color: identite.principale.withValues(alpha: 0.35)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              PulseAlertBadge(
+                active: true,
+                couleur: identite.principale,
+                rayon: BorderRadius.circular(20),
+                child: Icon(Icons.how_to_reg_rounded, color: identite.principale),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  demandes.length == 1 ? '1 appareil attend votre accord' : '${demandes.length} appareils attendent votre accord',
+                  style: AppTypo.titre(p.texte, taille: 18),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Ces appareils ont saisi l’identifiant de votre restaurant. Acceptez seulement ceux de votre personnel.',
+            style: AppTypo.etiquette(p.texteSecondaire, taille: 13, poids: FontWeight.w500),
+          ),
+          const SizedBox(height: 12),
+          for (final d in demandes)
+            Container(
+              margin: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(14)),
+              child: Row(
+                children: [
+                  Icon(icone(d.type), color: p.texteSecondaire),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(d.nom, style: AppTypo.etiquette(p.texte, taille: 15, poids: FontWeight.w700)),
+                        if (d.creeLe != null)
+                          Text('Demande du ${dateHeure(d.creeLe!)}', style: AppTypo.etiquette(p.texteDiscret, taille: 12, poids: FontWeight.w500)),
+                      ],
+                    ),
+                  ),
+                  TextButton(onPressed: () => refuser(d), child: const Text('Refuser')),
+                  const SizedBox(width: 6),
+                  FilledButton.icon(onPressed: () => accepter(d), icon: const Icon(Icons.check_rounded, size: 18), label: const Text('Accepter')),
+                ],
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

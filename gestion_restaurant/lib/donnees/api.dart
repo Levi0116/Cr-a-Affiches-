@@ -25,9 +25,7 @@ class Api {
   String? jetonAppareil;
   String? session;
 
-  Api({Uri? base, http.Client? client, this.jetonAppareil})
-    : base = base ?? Uri.base.resolve('/api/'),
-      _http = client ?? http.Client();
+  Api({Uri? base, http.Client? client, this.jetonAppareil}) : base = base ?? Uri.base.resolve('/api/'), _http = client ?? http.Client();
 
   /// Adresse du serveur : `--dart-define=API=https://…/api/`, sinon même origine.
   static Uri adresseParDefaut() {
@@ -65,6 +63,7 @@ class Api {
     'content-type': 'application/json',
     if (jetonAppareil != null) 'authorization': 'Appareil $jetonAppareil',
     if (session != null) 'x-session': session!,
+    if (_demandeSecret != null) 'x-demande': _demandeSecret!,
   };
 
   Future<Map<String, dynamic>> appel(String methode, String chemin, {Object? corps, Duration delai = const Duration(seconds: 20)}) async {
@@ -90,6 +89,7 @@ class Api {
   }
 
   Future<Map<String, dynamic>> lier(String code) => appel('POST', 'liaison', corps: {'code': code});
+
   /// Première connexion d'un restaurant : réservée au patron (identifiant du
   /// restaurant + son code PIN). L'appareil devient l'appareil du patron.
   Future<Map<String, dynamic>> lierPatron({required String restaurant, required String pin, String? nom}) =>
@@ -99,13 +99,42 @@ class Api {
   /// si `versionIdentite` a changé) et abonnement.
   Future<Map<String, dynamic>> etatAppareil({String? versionIdentite}) =>
       appel('GET', versionIdentite == null ? 'appareil' : 'appareil?identite=${Uri.encodeQueryComponent(versionIdentite)}');
-  Future<Map<String, dynamic>> connexion(String idEmploye, String pin) =>
-      appel('POST', 'connexion', corps: {'employeId': idEmploye, 'pin': pin});
+  Future<Map<String, dynamic>> connexion(String idEmploye, String pin) => appel('POST', 'connexion', corps: {'employeId': idEmploye, 'pin': pin});
 
   Future<Map<String, dynamic>> creerEmploye({required String nom, required String role, required String pin}) =>
       appel('POST', 'employes', corps: {'nom': nom, 'role': role, 'pin': pin});
   Future<Map<String, dynamic>> modifierEmploye(String id, Map<String, Object?> champs) => appel('PATCH', 'employes/$id', corps: champs);
   Future<Map<String, dynamic>> supprimerEmploye(String id) => appel('DELETE', 'employes/$id');
+
+  /// Appareil du personnel : demande de liaison avec l'identifiant du restaurant.
+  Future<Map<String, dynamic>> demanderLiaison({required String restaurant, required String nom, required String type}) =>
+      appel('POST', 'liaison-demande', corps: {'restaurant': restaurant, 'nom': nom, 'type': type});
+
+  /// Suivi de la demande (attente, acceptee + jeton, refusee, expiree).
+  Future<Map<String, dynamic>> suivreDemande(String id, String secret) => _avecDemande('GET', id, secret);
+  Future<Map<String, dynamic>> annulerDemande(String id, String secret) => _avecDemande('DELETE', id, secret);
+
+  Future<Map<String, dynamic>> _avecDemande(String methode, String id, String secret) async {
+    final sauve = session;
+    final jeton = jetonAppareil;
+    session = null;
+    jetonAppareil = null;
+    try {
+      _demandeSecret = secret;
+      return await appel(methode, 'liaison-demande/$id');
+    } finally {
+      _demandeSecret = null;
+      session = sauve;
+      jetonAppareil = jeton;
+    }
+  }
+
+  String? _demandeSecret;
+
+  /// Le patron accepte la demande d'un appareil et choisit son poste.
+  Future<Map<String, dynamic>> accepterDemande(String id, {required List<String> roles, String? nom}) =>
+      appel('POST', 'appareils/demandes/$id/accepter', corps: {'roles': roles, 'nom': ?nom});
+  Future<Map<String, dynamic>> refuserDemande(String id) => appel('POST', 'appareils/demandes/$id/refuser');
 
   Future<Map<String, dynamic>> creerCodeLiaison({required String type, required String nom, bool admin = false, List<String>? roles}) =>
       appel('POST', 'appareils/codes', corps: {'type': type, 'nom': nom, 'admin': admin, 'roles': ?roles});
@@ -113,6 +142,5 @@ class Api {
 
   Future<Map<String, dynamic>> pull(int depuis) => appel('GET', 'sync/pull?depuis=$depuis', delai: const Duration(seconds: 60));
   Future<Map<String, dynamic>> attendre(int depuis) => appel('GET', 'sync/attendre?depuis=$depuis', delai: const Duration(seconds: 40));
-  Future<Map<String, dynamic>> push(List<Map<String, dynamic>> lots) =>
-      appel('POST', 'sync/push', corps: {'lots': lots}, delai: const Duration(seconds: 60));
+  Future<Map<String, dynamic>> push(List<Map<String, dynamic>> lots) => appel('POST', 'sync/push', corps: {'lots': lots}, delai: const Duration(seconds: 60));
 }

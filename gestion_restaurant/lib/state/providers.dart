@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
+
 import '../donnees/base.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
@@ -41,14 +43,11 @@ final acteurProvider = Provider<Acteur?>((ref) {
   return e == null ? null : Acteur.de(e);
 });
 
-List<T> _docs<T>(QuerySnapshot<Map<String, dynamic>> q, T Function(DocumentSnapshot<Map<String, dynamic>>) f) =>
-    q.docs.map(f).toList();
+List<T> _docs<T>(QuerySnapshot<Map<String, dynamic>> q, T Function(DocumentSnapshot<Map<String, dynamic>>) f) => q.docs.map(f).toList();
 
 int _num(String s) => int.tryParse(s) ?? 1 << 20;
 
-final restaurantProvider = StreamProvider<Restaurant>(
-  (ref) => ref.watch(dbProvider).resto.snapshots().map(Restaurant.fromDoc),
-);
+final restaurantProvider = StreamProvider<Restaurant>((ref) => ref.watch(dbProvider).resto.snapshots().map(Restaurant.fromDoc));
 
 final employesProvider = StreamProvider<List<Employe>>(
   (ref) => ref
@@ -59,11 +58,7 @@ final employesProvider = StreamProvider<List<Employe>>(
 );
 
 final zonesProvider = StreamProvider<List<Zone>>(
-  (ref) => ref
-      .watch(dbProvider)
-      .zones
-      .snapshots()
-      .map((q) => _docs(q, Zone.fromDoc)..sort((a, b) => a.ordre.compareTo(b.ordre))),
+  (ref) => ref.watch(dbProvider).zones.snapshots().map((q) => _docs(q, Zone.fromDoc)..sort((a, b) => a.ordre.compareTo(b.ordre))),
 );
 
 final tablesProvider = StreamProvider<List<TableResto>>(
@@ -81,19 +76,11 @@ final tablesProvider = StreamProvider<List<TableResto>>(
 );
 
 final categoriesProvider = StreamProvider<List<Categorie>>(
-  (ref) => ref
-      .watch(dbProvider)
-      .categories
-      .snapshots()
-      .map((q) => _docs(q, Categorie.fromDoc)..sort((a, b) => a.ordre.compareTo(b.ordre))),
+  (ref) => ref.watch(dbProvider).categories.snapshots().map((q) => _docs(q, Categorie.fromDoc)..sort((a, b) => a.ordre.compareTo(b.ordre))),
 );
 
 final articlesProvider = StreamProvider<List<Article>>(
-  (ref) => ref
-      .watch(dbProvider)
-      .articles
-      .snapshots()
-      .map((q) => _docs(q, Article.fromDoc)..sort((a, b) => a.ordre.compareTo(b.ordre))),
+  (ref) => ref.watch(dbProvider).articles.snapshots().map((q) => _docs(q, Article.fromDoc)..sort((a, b) => a.ordre.compareTo(b.ordre))),
 );
 
 /// Additions en cours (ouvertes, addition demandée, facturées non réglées).
@@ -154,11 +141,7 @@ final journeeOuverteProvider = StreamProvider<JourneeCaisse?>(
 );
 
 final journeesProvider = StreamProvider<List<JourneeCaisse>>(
-  (ref) => ref
-      .watch(dbProvider)
-      .journeesCaisse
-      .snapshots()
-      .map((q) => _docs(q, JourneeCaisse.fromDoc)..sort((a, b) => b.ouverture.compareTo(a.ouverture))),
+  (ref) => ref.watch(dbProvider).journeesCaisse.snapshots().map((q) => _docs(q, JourneeCaisse.fromDoc)..sort((a, b) => b.ouverture.compareTo(a.ouverture))),
 );
 
 final demandesEnAttenteProvider = StreamProvider<List<DemandeValidation>>(
@@ -171,31 +154,15 @@ final demandesEnAttenteProvider = StreamProvider<List<DemandeValidation>>(
 );
 
 final ardoisesProvider = StreamProvider<List<Ardoise>>(
-  (ref) => ref
-      .watch(dbProvider)
-      .ardoises
-      .snapshots()
-      .map((q) => _docs(q, Ardoise.fromDoc)..sort((a, b) => a.creeLe.compareTo(b.creeLe))),
+  (ref) => ref.watch(dbProvider).ardoises.snapshots().map((q) => _docs(q, Ardoise.fromDoc)..sort((a, b) => a.creeLe.compareTo(b.creeLe))),
 );
 
 final mouvementsProvider = StreamProvider<List<MouvementStock>>(
-  (ref) => ref
-      .watch(dbProvider)
-      .mouvementsStock
-      .orderBy('heureAppareil', descending: true)
-      .limit(300)
-      .snapshots()
-      .map((q) => _docs(q, MouvementStock.fromDoc)),
+  (ref) => ref.watch(dbProvider).mouvementsStock.orderBy('heureAppareil', descending: true).limit(300).snapshots().map((q) => _docs(q, MouvementStock.fromDoc)),
 );
 
 final auditProvider = StreamProvider<List<EntreeAudit>>(
-  (ref) => ref
-      .watch(dbProvider)
-      .journalAudit
-      .orderBy('heureAppareil', descending: true)
-      .limit(300)
-      .snapshots()
-      .map((q) => _docs(q, EntreeAudit.fromDoc)),
+  (ref) => ref.watch(dbProvider).journalAudit.orderBy('heureAppareil', descending: true).limit(300).snapshots().map((q) => _docs(q, EntreeAudit.fromDoc)),
 );
 
 /// Fiches techniques des plats, par identifiant de plat.
@@ -246,15 +213,7 @@ class Appareil {
   final bool actif;
   final DateTime? lieLe;
   final Set<Role>? postes;
-  const Appareil({
-    this.postes,
-    required this.uid,
-    required this.nom,
-    required this.type,
-    required this.admin,
-    required this.actif,
-    this.lieLe,
-  });
+  const Appareil({this.postes, required this.uid, required this.nom, required this.type, required this.admin, required this.actif, this.lieLe});
   factory Appareil.fromDoc(DocumentSnapshot<Map<String, dynamic>> d) {
     final m = d.data()!;
     final l = m['lieLe'];
@@ -275,10 +234,38 @@ final appareilsProvider = StreamProvider<List<Appareil>>(
       .watch(dbProvider)
       .appareils
       .snapshots()
+      .map((q) => q.docs.map(Appareil.fromDoc).toList()..sort((a, b) => (b.lieLe ?? DateTime(2000)).compareTo(a.lieLe ?? DateTime(2000)))),
+);
+
+/// Demande de liaison d'un appareil du personnel, en attente de l'accord du patron.
+class DemandeLiaison {
+  final String id;
+  final String nom;
+  final String type;
+  final DateTime? creeLe;
+  const DemandeLiaison({required this.id, required this.nom, required this.type, this.creeLe});
+}
+
+final demandesLiaisonProvider = StreamProvider<List<DemandeLiaison>>(
+  (ref) => ref
+      .watch(dbProvider)
+      .col('demandesLiaison')
+      .snapshots()
       .map(
-        (q) =>
-            q.docs.map(Appareil.fromDoc).toList()
-              ..sort((a, b) => (b.lieLe ?? DateTime(2000)).compareTo(a.lieLe ?? DateTime(2000))),
+        (q) => [
+          for (final d in q.docs)
+            if (d.data()['statut'] == 'attente')
+              DemandeLiaison(
+                id: d.id,
+                nom: d.data()['nom'] as String? ?? 'Appareil',
+                type: d.data()['type'] as String? ?? 'tablette',
+                creeLe: switch (d.data()['creeLe']) {
+                  final Timestamp t => t.toDate(),
+                  final DateTime t => t,
+                  _ => null,
+                },
+              ),
+        ]..sort((a, b) => (a.creeLe ?? DateTime(2000)).compareTo(b.creeLe ?? DateTime(2000))),
       ),
 );
 
@@ -302,14 +289,7 @@ class NotificationApp {
   final String message;
   final bool lue;
   final DateTime date;
-  const NotificationApp({
-    required this.id,
-    required this.type,
-    required this.titre,
-    required this.message,
-    required this.lue,
-    required this.date,
-  });
+  const NotificationApp({required this.id, required this.type, required this.titre, required this.message, required this.lue, required this.date});
 }
 
 /// Notifications créées par les Cloud Functions (non lues, plus récentes d'abord).
