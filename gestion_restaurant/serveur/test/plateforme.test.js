@@ -110,6 +110,10 @@ describe('plateforme (API)', () => {
     assert.equal(d.corps.restaurants.length, 2);
     assert.equal(d.corps.hebergement.niveau, 'urgent');
     assert.ok(d.corps.chiffres.encaisseMois >= 120000);
+    assert.equal(d.corps.revenus.length, 12);
+    assert.ok(d.corps.revenus.at(-1).total >= 120000);
+    const tous = await plateforme('GET', '/paiements');
+    assert.equal(tous.corps.paiements.length, 2);
     const j = await plateforme('GET', '/journal');
     const types = j.corps.journal.map((x) => x.type);
     for (const ty of ['creation', 'paiement', 'suspension', 'reactivation', 'reglages']) assert.ok(types.includes(ty), ty);

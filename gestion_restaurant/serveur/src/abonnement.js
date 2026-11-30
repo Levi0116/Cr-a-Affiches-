@@ -75,6 +75,8 @@ export const REGLAGES_DEFAUT = {
   domaineFin: '',
   graceDefaut: '5',
   tarifDefaut: '40000',
+  quotaBaseMo: '1024',
+  fraisMiseEnService: '',
 };
 
 export async function lireReglages(pool) {

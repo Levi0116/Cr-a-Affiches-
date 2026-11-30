@@ -33,9 +33,11 @@ Ce guide explique comment louer l'application à plusieurs restaurants et pilote
 
 ### a) Mettre à jour le serveur chez alwaysdata
 
-1. Construisez les paquets : `LOCATION=1 outils/paquets.sh`. Vous obtenez deux fichiers dans `dist/` :
+1. Prenez dans `livraison/` les deux paquets prêts :
    - le serveur, `amani-serveur-alwaysdata.tar.gz` ;
-   - l'application, `amani-front-lws.zip`.
+   - l'application des restaurants, `monrestodjaz-front-location.zip`.
+
+   Pour les reconstruire vous-même : `LOCATION=1 outils/paquets.sh`.
 2. Déposez le serveur comme pour les mises à jour habituelles (voir `GUIDE_LWS_ALWAYSDATA.md`), puis redémarrez le site Node.js.
 3. Au démarrage, les nouvelles tables sont créées automatiquement. Les restaurants existants (Chez Amani) gardent un **accès illimité**, sans aucune coupure.
 
@@ -61,7 +63,7 @@ Une fois connecté, ouvrez **Hébergement & réglages** et renseignez :
 
 ### d) L'application des restaurants
 
-- **Où la déposer** : envoyez `amani-front-lws.zip` (version location, à la marque MonRestoDjaz) sur votre hébergement LWS, idéalement sur une adresse dédiée comme `app.monrestodjaz.com`.
+- **Où la déposer** : envoyez `monrestodjaz-front-location.zip` (version location, à la marque MonRestoDjaz) sur votre hébergement LWS, idéalement sur une adresse dédiée comme `app.monrestodjaz.com`.
 - **Autoriser cette adresse** : ajoutez-la à la variable `ORIGINES` du serveur. Plusieurs adresses peuvent cohabiter, séparées par des virgules. Par exemple : `https://restaurant-chez-amani.com,https://app.monrestodjaz.com`.
 - **Adresse unique** : tous les restaurants utilisent la même adresse. Une fois l'appareil lié, l'application prend l'identité de son restaurant.
 
@@ -100,17 +102,18 @@ Un employé ne peut pas faire la première connexion : la liaison par identifian
 - **Changer l'identité** : onglet **Identité**. Les appareils du restaurant appliquent la nouvelle identité au démarrage suivant.
 - **Retirer un appareil perdu** : onglet **Appareils**.
 
-## 6. Historique et suivi
+## 6. Ce que propose la console
 
-- **Historique** : tous les événements datés, avec leur auteur :
-  - créations de restaurants, paiements et annulations ;
-  - passages en retard et coupures automatiques ;
-  - suspensions, modifications et connexions à la console.
-- **Tableau de bord** :
-  - nombre de restaurants à jour, en retard et coupés ;
-  - encaissé du mois et total ;
-  - revenu mensuel prévu ;
-  - jours d'hébergement restants et taille de la base de données.
+| Page | Contenu |
+|---|---|
+| **Tableau de bord** | Encaissé du mois, revenu mensuel prévu, restaurants à jour, en retard ou coupés. Graphique des encaissements sur 12 mois. Liste **À relancer** (retards et échéances à 30 jours) avec un bouton WhatsApp. Jours d'hébergement restants et place utilisée dans la base de données |
+| **Restaurants** | Recherche, filtres (à jour, en retard, coupés), relance WhatsApp, encaissement direct, export Excel (CSV) |
+| **Fiche d'un restaurant** | En-tête aux couleurs du restaurant, chiffres clés, encaissement (raccourcis 1, 3, 6 ou 12 mois), **reçu imprimable** (ou en PDF), annulation d'un paiement, « Offrir 7 jours » ou « Offrir 1 mois », identité avec aperçu, appareils, historique |
+| **Paiements** | Tous les paiements, par mois ou au total. Répartition par moyen (Wave, Orange Money…), reçus, export Excel |
+| **Historique** | Tous les événements datés, avec leur auteur. Filtres (paiements, retards et coupures, restaurants, connexions), recherche, export |
+| **Hébergement & réglages** | Échéances de l'hébergement et du domaine, espace de la base de données, contact affiché aux clients, offre par défaut, mot de passe |
+
+**Relance WhatsApp** : le bouton vert ouvre WhatsApp avec un message prêt à envoyer. Le message reprend le nom du restaurant, la date d'échéance ou de coupure, le montant et votre numéro. Il faut que le téléphone du restaurant soit renseigné.
 
 ## 7. Sécurité
 

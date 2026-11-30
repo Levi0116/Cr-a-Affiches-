@@ -107,7 +107,27 @@ export function routesPlateforme(pool, cfg) {
       'SELECT COALESCE(SUM(data_length + index_length), 0) AS octets FROM information_schema.tables WHERE table_schema = DATABASE()',
     );
     const reglages = await lireReglages(pool);
+    // Encaissements des 12 derniers mois (graphique).
+    const [parMois] = await pool.query(
+      `SELECT DATE_FORMAT(cree_le, '%Y-%m') AS mois, SUM(montant) AS total, COUNT(*) AS n
+         FROM paiements WHERE cree_le >= DATE_SUB(DATE_FORMAT(NOW(), '%Y-%m-01'), INTERVAL 11 MONTH)
+        GROUP BY DATE_FORMAT(cree_le, '%Y-%m') ORDER BY mois`,
+    );
+    const revenus = [];
+    const d0 = new Date();
+    for (let k = 11; k >= 0; k--) {
+      const m = new Date(Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth() - k, 1)).toISOString().slice(0, 7);
+      const x = parMois.find((p) => p.mois === m);
+      revenus.push({ mois: m, total: Number(x?.total ?? 0), n: Number(x?.n ?? 0) });
+    }
+    // Échéances : abonnements qui finissent dans les 30 jours, ou déjà en retard.
+    const echeances = liste
+      .filter((x) => x.abonnement.fin && ['actif', 'grace', 'bloque'].includes(x.abonnement.etat) && (x.abonnement.etat !== 'actif' || x.abonnement.joursRestants <= 30))
+      .sort((a, b) => a.abonnement.fin.localeCompare(b.abonnement.fin))
+      .map((x) => ({ id: x.id, nom: x.nom, contact: x.contact, telephone: x.telephone, tarif: x.tarif, couleur: x.couleur, abonnement: x.abonnement }));
     res.json({
+      revenus,
+      echeances,
       restaurants: liste,
       chiffres: {
         restaurants: liste.length,
@@ -318,6 +338,23 @@ export function routesPlateforme(pool, cfg) {
       [limite],
     );
     res.json({ journal: lignes });
+  });
+
+  // Tous les paiements (page Paiements, exports) : ?depuis=AAAA-MM-JJ&jusqua=AAAA-MM-JJ
+  r.get('/paiements', exiger, async (req, res) => {
+    const depuis = JOUR.test(req.query.depuis ?? '') ? req.query.depuis : '2000-01-01';
+    const jusqua = JOUR.test(req.query.jusqua ?? '') ? req.query.jusqua : '2999-12-31';
+    const [lignes] = await pool.query(
+      `SELECT p.*, r.nom AS restaurant, r.contact_nom, r.contact_telephone, r.ville
+         FROM paiements p JOIN restaurants r ON r.id = p.restaurant_id
+        WHERE p.cree_le >= ? AND p.cree_le < DATE_ADD(?, INTERVAL 1 DAY)
+        ORDER BY p.cree_le DESC`,
+      [depuis, jusqua],
+    );
+    res.json({
+      paiements: lignes.map((p) => ({ ...p, periode_debut: jourIso(p.periode_debut), periode_fin: jourIso(p.periode_fin) })),
+      total: lignes.reduce((s, p) => s + p.montant, 0),
+    });
   });
 
   r.patch('/reglages', exiger, async (req, res) => {
