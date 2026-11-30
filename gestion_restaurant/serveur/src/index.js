@@ -1,3 +1,4 @@
+import { verifierEtats } from './abonnement.js';
 import { creerApp } from './app.js';
 import { creerPool, migrer } from './bd.js';
 import { lireConfig } from './config.js';
@@ -19,12 +20,16 @@ async function purger() {
 }
 await purger();
 setInterval(purger, 24 * 3600 * 1000).unref();
+// Abonnements : passage en délai de grâce, coupure automatique (historique).
+const surveiller = () => verifierEtats(pool).catch((e) => console.error('Vérification des abonnements :', e.message));
+await surveiller();
+setInterval(surveiller, 3600 * 1000).unref();
 const app = creerApp(pool, cfg);
 // HOTE=127.0.0.1 derrière Nginx ; 0.0.0.0 pour un test sur le Wi-Fi local ;
 // adresse fournie automatiquement chez alwaysdata.
 const hote = cfg.hote;
 const serveur = app.listen(cfg.port, hote, () => {
-  console.log(`Serveur Amani prêt sur http://${hote === '0.0.0.0' ? 'localhost' : hote}:${cfg.port}`);
+  console.log(`Serveur MonRestoDjaz prêt sur http://${hote === '0.0.0.0' ? 'localhost' : hote}:${cfg.port}`);
 });
 // Les appareils en écoute (long polling) gardent la connexion jusqu'à 25 s.
 serveur.keepAliveTimeout = 65_000;

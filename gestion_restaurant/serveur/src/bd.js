@@ -11,7 +11,8 @@ export function creerPool(cfg) {
     connectionLimit: 10,
     charset: 'utf8mb4',
     timezone: 'Z',
-    dateStrings: false,
+    // Colonnes DATE (abonnements) lues telles quelles : "AAAA-MM-JJ", sans fuseau.
+    dateStrings: ['DATE'],
     supportBigNumbers: true,
     bigNumberStrings: false,
   });
@@ -28,6 +29,30 @@ export async function migrer(pool) {
   // Évolutions de tables déjà créées (version 2.1 : poste des appareils).
   await ajouterColonne(pool, 'appareils', 'roles', "VARCHAR(100) NOT NULL DEFAULT ''");
   await ajouterColonne(pool, 'codes_liaison', 'roles', "VARCHAR(100) NOT NULL DEFAULT ''");
+  // Version 3 (location) : identité et abonnement de chaque restaurant.
+  // Abonnement vide = accès illimité (restaurants installés avant la location).
+  for (const [colonne, definition] of [
+    ['slogan', "VARCHAR(160) NOT NULL DEFAULT ''"],
+    ['prestations', "VARCHAR(160) NOT NULL DEFAULT ''"],
+    ['couleur_principale', "CHAR(7) NOT NULL DEFAULT ''"],
+    ['couleur_secondaire', "CHAR(7) NOT NULL DEFAULT ''"],
+    ['logo', 'MEDIUMTEXT NULL'],
+    ['identite_maj', 'TIMESTAMP(3) NULL'],
+    ['contact_nom', "VARCHAR(80) NOT NULL DEFAULT ''"],
+    ['contact_telephone', "VARCHAR(40) NOT NULL DEFAULT ''"],
+    ['ville', "VARCHAR(80) NOT NULL DEFAULT ''"],
+    ['domaine', "VARCHAR(120) NOT NULL DEFAULT ''"],
+    ['tarif_mensuel', 'INT NOT NULL DEFAULT 0'],
+    ['abonnement_debut', 'DATE NULL'],
+    ['abonnement_fin', 'DATE NULL'],
+    ['delai_grace', 'INT NOT NULL DEFAULT 5'],
+    ['suspendu', 'TINYINT(1) NOT NULL DEFAULT 0'],
+    ['motif_suspension', "VARCHAR(160) NOT NULL DEFAULT ''"],
+    ['notes', 'TEXT NULL'],
+    ['dernier_etat', "VARCHAR(12) NOT NULL DEFAULT ''"],
+  ]) {
+    await ajouterColonne(pool, 'restaurants', colonne, definition);
+  }
 }
 
 async function ajouterColonne(pool, table, colonne, definition) {

@@ -1,12 +1,16 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import compression from 'compression';
 import express from 'express';
 import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
 import { routesComptes } from './routes/comptes.js';
+import { routesPlateforme } from './routes/plateforme.js';
 import { routesSynchro } from './routes/synchro.js';
 import { ErreurApi } from './securite.js';
+
+const dossierConsole = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'console');
 
 /** Application Express : API sous /api, PWA servie à la racine. */
 export function creerApp(pool, cfg) {
@@ -64,12 +68,16 @@ export function creerApp(pool, cfg) {
     await pool.query('SELECT 1');
     res.json({ ok: true, version: cfg.version.derniere });
   });
+  api.use('/plateforme', routesPlateforme(pool, cfg));
   api.use('/', routesComptes(pool, cfg));
   api.use('/sync', routesSynchro(pool, cfg));
   api.use((_req, _res) => {
     throw new ErreurApi(404, 'Route inconnue.');
   });
   app.use('/api', api);
+
+  // Console du propriétaire de la plateforme (restaurants, abonnements, paiements).
+  app.use('/plateforme', express.static(dossierConsole, { index: 'index.html', setHeaders: (res) => res.set('Cache-Control', 'no-cache') }));
 
   // PWA (flutter build web) : fichiers statiques + retour à index.html.
   if (fs.existsSync(cfg.dossierPwa)) {

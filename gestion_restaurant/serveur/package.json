@@ -14,9 +14,10 @@
     "creer-restaurant": "node scripts/creer-restaurant.js",
     "code-liaison": "node scripts/code-liaison.js",
     "configurer": "node scripts/configurer.js",
-    "test": "node --test --test-concurrency=1 test/serveur.test.js",
+    "test": "node --test --test-concurrency=1 test/serveur.test.js test/plateforme.test.js",
     "reinitialiser": "node scripts/reinitialiser.js",
-    "espace": "node scripts/espace.js"
+    "espace": "node scripts/espace.js",
+    "creer-proprietaire": "node scripts/creer-proprietaire.js"
   },
   "dependencies": {
     "compression": "^1.8.1",

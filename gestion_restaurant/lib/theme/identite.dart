@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
 
 /// ============================================================================
@@ -62,6 +65,9 @@ class IdentiteVisuelle {
   final double arrondi;
   final String? logoAsset;
 
+  /// Logo envoyé par la plateforme (prioritaire sur [logoAsset]).
+  final Uint8List? logoOctets;
+
   // --- Textes de marque --------------------------------------------------------
   final String nomRestaurant;
   final String slogan;
@@ -93,6 +99,7 @@ class IdentiteVisuelle {
     required this.policeTexte,
     this.arrondi = 20,
     this.logoAsset,
+    this.logoOctets,
     this.nomRestaurant = 'Restaurant',
     this.slogan = '',
     this.prestations = '',
@@ -101,11 +108,87 @@ class IdentiteVisuelle {
   });
 }
 
-/// Identité active, choisie à la compilation :
+/// Identité de départ, choisie à la compilation :
 /// - par défaut : Restaurant Chez les Amani ;
-/// - `--dart-define=GENERIQUE=true` : version neutre « Votre Restaurant »
-///   (démonstrations commerciales, vidéo de présentation MonRestoDjaz).
-const identite = bool.fromEnvironment('GENERIQUE') ? identiteGenerique : identiteAmani;
+/// - `--dart-define=GENERIQUE=true` : version neutre MonRestoDjaz (location
+///   de l'application à plusieurs restaurants, démonstrations).
+final identiteParDefaut = bool.fromEnvironment('GENERIQUE')
+    ? (bool.fromEnvironment('SERVEUR') ? identitePlateforme : identiteGenerique)
+    : identiteAmani;
+
+/// Plateforme de location, avant la liaison de l'appareil à un restaurant :
+/// marque MonRestoDjaz (remplacée ensuite par l'identité du restaurant).
+final identitePlateforme = identiteDepuisServeur({
+  'nom': 'MonRestoDjaz',
+  'slogan': 'L’application qui fait tourner votre restaurant',
+  'prestations': 'Commandes · Caisse · Stock · Pilotage',
+}, identiteGenerique);
+
+/// Identité active. En location, elle est remplacée au démarrage par celle du
+/// restaurant auquel l'appareil est lié (nom, slogan, couleurs, logo définis
+/// dans la console de la plateforme et gardés sur l'appareil).
+IdentiteVisuelle identite = identiteParDefaut;
+
+/// Applique l'identité reçue du serveur (voir `identitePublique` côté Node).
+void appliquerIdentite(Map<String, dynamic>? j) {
+  identite = j == null ? identiteParDefaut : identiteDepuisServeur(j, identiteParDefaut);
+}
+
+/// Construit l'identité d'un restaurant à partir de son nom, de ses deux
+/// couleurs et de son logo : toute la palette (modes clair et sombre) est
+/// dérivée des deux couleurs.
+IdentiteVisuelle identiteDepuisServeur(Map<String, dynamic> j, IdentiteVisuelle base) {
+  Color? couleur(Object? v) {
+    final t = (v is String ? v : '').replaceFirst('#', '');
+    final n = t.length == 6 ? int.tryParse(t, radix: 16) : null;
+    return n == null ? null : Color(0xFF000000 | n);
+  }
+
+  Uint8List? logo;
+  final l = j['logo'];
+  if (l is String && l.startsWith('data:image/') && l.contains('base64,') && !l.startsWith('data:image/svg')) {
+    try {
+      logo = base64Decode(l.substring(l.indexOf('base64,') + 7));
+    } catch (_) {}
+  }
+  final p = couleur(j['couleurPrincipale']);
+  final s = couleur(j['couleurSecondaire']);
+  Color teinte(Color c, double lum, {double? sat}) {
+    final h = HSLColor.fromColor(c);
+    return h.withLightness(lum).withSaturation(sat ?? h.saturation.clamp(0, 0.65)).toColor();
+  }
+
+  String txt(String cle, String defaut) => (j[cle] is String && (j[cle] as String).trim().isNotEmpty) ? (j[cle] as String).trim() : defaut;
+  return IdentiteVisuelle(
+    principale: p ?? base.principale,
+    secondaire: s ?? base.secondaire,
+    accent: p == null ? base.accent : teinte(p, 0.86, sat: 0.9),
+    or: base.or,
+    fond: s == null ? base.fond : teinte(s, 0.945, sat: 0.22),
+    surface: s == null ? base.surface : teinte(s, 0.985, sat: 0.3),
+    texte: s == null ? base.texte : teinte(s, 0.13),
+    nuit: s == null ? base.nuit : teinte(s, 0.07),
+    surfaceSombre: s == null ? base.surfaceSombre : teinte(s, 0.115),
+    surfaceSombreElevee: s == null ? base.surfaceSombreElevee : teinte(s, 0.16),
+    texteSombre: base.texteSombre,
+    tableLibre: base.tableLibre,
+    tableOccupee: base.tableOccupee,
+    tableAddition: base.tableAddition,
+    erreur: base.erreur,
+    policeMarque: base.policeMarque,
+    policeTitres: base.policeTitres,
+    policeTexte: base.policeTexte,
+    arrondi: base.arrondi,
+    // Un restaurant sans logo affiche son monogramme, jamais le logo d'un autre.
+    logoAsset: null,
+    logoOctets: logo,
+    nomRestaurant: txt('nom', base.nomRestaurant),
+    slogan: j['slogan'] is String ? (j['slogan'] as String).trim() : base.slogan,
+    prestations: j['prestations'] is String ? (j['prestations'] as String).trim() : base.prestations,
+    motif: base.motif,
+    vitesseAnimations: base.vitesseAnimations,
+  );
+}
 
 /// Version neutre, aux couleurs de MonRestoDjaz, pour présenter l'application
 /// à n'importe quel restaurant (« votre logo, votre nom, vos couleurs »).
@@ -129,7 +212,7 @@ const identiteGenerique = IdentiteVisuelle(
   policeTitres: 'PlusJakartaSans',
   policeTexte: 'Inter',
   arrondi: 22,
-  logoAsset: null, // monogramme « VR » en attendant le logo du restaurant
+  logoAsset: null, // monogramme en attendant le logo du restaurant
   nomRestaurant: 'Votre Restaurant',
   slogan: 'Votre logo, votre nom, vos couleurs',
   prestations: 'Cuisine · Grillades · Boissons',

@@ -33,6 +33,9 @@ class Synchro {
   /// Appelé si le serveur indique que cet appareil a été retiré.
   void Function()? surAppareilRetire;
 
+  /// Le serveur refuse l'accès (abonnement impayé ou restaurant suspendu).
+  void Function()? surAbonnementBloque;
+
   final ValueNotifier<EtatSynchro> etat = ValueNotifier(const EtatSynchro());
   bool _actif = false;
   Completer<void>? _reveil;
@@ -100,6 +103,7 @@ class Synchro {
       _actif = false;
       surAppareilRetire?.call();
     }
+    if (e is ErreurApi && e.abonnementBloque) surAbonnementBloque?.call();
     etat.value = etat.value.copier(enLigne: e is ErreurApi && !e.horsLigne);
     if (e is ErreurApi && e.horsLigne) etat.value = etat.value.copier(enLigne: false);
   }

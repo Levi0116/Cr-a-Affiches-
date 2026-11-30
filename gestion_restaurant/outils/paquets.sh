@@ -2,10 +2,14 @@
 # Construit les deux paquets d'hébergement « front chez LWS, serveur chez alwaysdata » :
 #   dist/amani-front-lws.zip            → à déposer dans le dossier du site LWS
 #   dist/amani-serveur-alwaysdata.tar.gz → à déposer chez alwaysdata
+#
+# LOCATION=1 outils/paquets.sh : version « plateforme de location » (marque
+# MonRestoDjaz avant liaison, identité de chaque restaurant chargée depuis la
+# console). Sans LOCATION : version Restaurant Chez les Amani.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 rm -rf build/web
-flutter build web --release --no-web-resources-cdn --dart-define=SERVEUR=true
+flutter build web --release --no-web-resources-cdn --dart-define=SERVEUR=true ${LOCATION:+--dart-define=GENERIQUE=true}
 cp hebergement/lws/config.json hebergement/lws/.htaccess build/web/
 node outils/generer-sw.mjs
 rm -rf dist && mkdir -p dist/serveur

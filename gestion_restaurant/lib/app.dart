@@ -6,7 +6,10 @@ import 'theme/identite.dart';
 /// Application (thème, langue, écran d'accueil).
 class GestionRestaurantApp extends StatelessWidget {
   final Widget accueil;
-  const GestionRestaurantApp({super.key, required this.accueil});
+
+  /// Bandeau affiché au-dessus de tous les écrans (ex. abonnement à renouveler).
+  final Widget? bandeau;
+  const GestionRestaurantApp({super.key, required this.accueil, this.bandeau});
 
   @override
   Widget build(BuildContext context) {
@@ -18,6 +21,14 @@ class GestionRestaurantApp extends StatelessWidget {
       supportedLocales: const [Locale('fr')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       home: accueil,
+      builder: bandeau == null
+          ? null
+          : (context, enfant) => Column(
+              children: [
+                bandeau!,
+                Expanded(child: enfant ?? const SizedBox()),
+              ],
+            ),
     );
   }
 }

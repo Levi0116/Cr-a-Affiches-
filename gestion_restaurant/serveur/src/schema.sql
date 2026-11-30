@@ -68,3 +68,55 @@ CREATE TABLE IF NOT EXISTS essais_pin (
   bloque_jusqua TIMESTAMP(3) NULL,
   PRIMARY KEY (restaurant_id, employe_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ===================================================================
+-- Plateforme de location (version 3) : propriétaire de la plateforme,
+-- abonnements des restaurants, paiements, journal, réglages.
+-- ===================================================================
+
+-- Comptes du propriétaire de la plateforme (console /plateforme).
+CREATE TABLE IF NOT EXISTS super_admins (
+  id CHAR(36) PRIMARY KEY,
+  identifiant VARCHAR(60) NOT NULL UNIQUE,
+  nom VARCHAR(80) NOT NULL,
+  mdp JSON NOT NULL,
+  echecs INT NOT NULL DEFAULT 0,
+  bloque_jusqua TIMESTAMP(3) NULL,
+  cree_le TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  vu_le TIMESTAMP(3) NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Paiements des abonnements (enregistrés par le propriétaire).
+CREATE TABLE IF NOT EXISTS paiements (
+  id CHAR(36) PRIMARY KEY,
+  restaurant_id VARCHAR(40) NOT NULL,
+  montant INT NOT NULL,
+  mois INT NOT NULL,
+  periode_debut DATE NOT NULL,
+  periode_fin DATE NOT NULL,
+  moyen VARCHAR(40) NOT NULL DEFAULT '',
+  reference VARCHAR(80) NOT NULL DEFAULT '',
+  note VARCHAR(255) NOT NULL DEFAULT '',
+  auteur VARCHAR(80) NOT NULL DEFAULT '',
+  cree_le TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  KEY idx_paie_resto (restaurant_id, cree_le),
+  CONSTRAINT fk_paie_resto FOREIGN KEY (restaurant_id) REFERENCES restaurants(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Historique complet de la plateforme (créations, paiements, blocages…).
+CREATE TABLE IF NOT EXISTS journal_plateforme (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  restaurant_id VARCHAR(40) NULL,
+  type VARCHAR(40) NOT NULL,
+  message VARCHAR(255) NOT NULL,
+  auteur VARCHAR(80) NOT NULL DEFAULT '',
+  cree_le TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  KEY idx_journal_resto (restaurant_id, cree_le),
+  KEY idx_journal_date (cree_le)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Réglages de la plateforme (hébergement, contact affiché aux clients…).
+CREATE TABLE IF NOT EXISTS reglages_plateforme (
+  cle VARCHAR(60) PRIMARY KEY,
+  valeur TEXT NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci

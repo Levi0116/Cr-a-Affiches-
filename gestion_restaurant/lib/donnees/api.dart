@@ -10,6 +10,9 @@ class ErreurApi implements Exception {
   ErreurApi(this.statut, this.message, [this.code = 'erreur']);
   bool get horsLigne => statut == 0;
   bool get appareilRetire => code == 'appareil_revoque' || code == 'appareil_absent';
+
+  /// Abonnement impayé après le délai de grâce, ou restaurant suspendu.
+  bool get abonnementBloque => code == 'abonnement_bloque';
   @override
   String toString() => message;
 }
@@ -87,7 +90,15 @@ class Api {
   }
 
   Future<Map<String, dynamic>> lier(String code) => appel('POST', 'liaison', corps: {'code': code});
-  Future<Map<String, dynamic>> etatAppareil() => appel('GET', 'appareil');
+  /// Première connexion d'un restaurant : réservée au patron (identifiant du
+  /// restaurant + son code PIN). L'appareil devient l'appareil du patron.
+  Future<Map<String, dynamic>> lierPatron({required String restaurant, required String pin, String? nom}) =>
+      appel('POST', 'liaison-patron', corps: {'restaurant': restaurant, 'pin': pin, 'nom': ?nom});
+
+  /// État de l'appareil : postes, identité du restaurant (logo renvoyé seulement
+  /// si `versionIdentite` a changé) et abonnement.
+  Future<Map<String, dynamic>> etatAppareil({String? versionIdentite}) =>
+      appel('GET', versionIdentite == null ? 'appareil' : 'appareil?identite=${Uri.encodeQueryComponent(versionIdentite)}');
   Future<Map<String, dynamic>> connexion(String idEmploye, String pin) =>
       appel('POST', 'connexion', corps: {'employeId': idEmploye, 'pin': pin});
 

@@ -5,7 +5,8 @@
 import crypto from 'node:crypto';
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
-import { exigerAdminEnLigne, exigerAppareil, lireRoles } from '../auth.js';
+import { abonnementPublic, accesCoupe, etatAbonnement, identitePublique } from '../abonnement.js';
+import { erreurBlocage, exigerAdminEnLigne, exigerAppareil, lireRoles } from '../auth.js';
 import { transaction } from '../bd.js';
 import { lireDoc, lireDocs } from '../documents.js';
 import {
@@ -25,6 +26,7 @@ const texte = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 export function routesComptes(pool, cfg) {
   const r = Router();
   const appareil = exigerAppareil(pool);
+  const appareilMemeBloque = exigerAppareil(pool, { tolererBlocage: true });
   const admin = exigerAdminEnLigne(cfg.secret);
   const limiteSensible = rateLimit({ windowMs: 15 * 60_000, limit: 30, standardHeaders: 'draft-8', legacyHeaders: false, message: { erreur: 'Trop de tentatives : réessayez dans quelques minutes.' } });
 
@@ -41,14 +43,17 @@ export function routesComptes(pool, cfg) {
     const lien = await transaction(pool, async (cx) => {
       const [c] = await cx.query('SELECT * FROM codes_liaison WHERE code = ? FOR UPDATE', [code]);
       if (!c.length || c[0].utilise || new Date(c[0].expire) < new Date()) throw new ErreurApi(400, 'Code inconnu, expiré ou déjà utilisé.');
+      const [[etat]] = await cx.query('SELECT abonnement_fin, delai_grace, suspendu, motif_suspension FROM restaurants WHERE id = ?', [c[0].restaurant_id]);
+      const e = etatAbonnement(etat);
+      if (accesCoupe(e)) throw erreurBlocage(e);
       const id = crypto.randomUUID();
       await cx.query('UPDATE codes_liaison SET utilise = 1 WHERE code = ?', [code]);
       await cx.query(
         'INSERT INTO appareils (id, restaurant_id, nom, type, admin, jeton_empreinte, roles) VALUES (?, ?, ?, ?, ?, ?, ?)',
         [id, c[0].restaurant_id, c[0].nom, c[0].type, c[0].admin, empreinte(jeton), c[0].roles ?? ''],
       );
-      const [[resto]] = await cx.query('SELECT nom FROM restaurants WHERE id = ?', [c[0].restaurant_id]);
-      return { id, rid: c[0].restaurant_id, nom: c[0].nom, type: c[0].type, admin: !!c[0].admin, roles: lireRoles(c[0].roles), nomResto: resto.nom };
+      const [[resto]] = await cx.query('SELECT * FROM restaurants WHERE id = ?', [c[0].restaurant_id]);
+      return { id, rid: c[0].restaurant_id, nom: c[0].nom, type: c[0].type, admin: !!c[0].admin, roles: lireRoles(c[0].roles), resto };
     });
     await ecrireServeur(pool, lien.rid, [
       { chemin: `appareils/${lien.id}`, donnees: { nom: lien.nom, type: lien.type, admin: lien.admin, roles: lien.roles, revoque: false, lieLe: horodatage() } },
@@ -57,13 +62,74 @@ export function routesComptes(pool, cfg) {
     res.json({
       jeton,
       appareil: { id: lien.id, nom: lien.nom, type: lien.type, admin: lien.admin, roles: lien.roles },
-      restaurant: { id: lien.rid, nom: lien.nomResto },
+      restaurant: { id: lien.rid, nom: lien.resto.nom },
+      identite: identitePublique(lien.resto),
+      abonnement: await abonnementPublic(pool, lien.resto),
     });
   });
 
-  r.get('/appareil', appareil, async (req, res) => {
-    const [[resto]] = await pool.query('SELECT nom FROM restaurants WHERE id = ?', [req.appareil.rid]);
-    res.json({ appareil: req.appareil, restaurant: { id: req.appareil.rid, nom: resto.nom }, version: cfg.version });
+  // --- Première connexion d'un restaurant : réservée au PATRON (compte
+  // administrateur) avec l'identifiant du restaurant et son code PIN.
+  // L'appareil devient « appareil du patron » ; c'est ensuite lui qui lie les
+  // autres appareils et crée les comptes de son personnel.
+  r.post('/liaison-patron', limiteSensible, async (req, res) => {
+    const rid = texte(req.body?.restaurant, 40).toLowerCase();
+    const pin = texte(req.body?.pin, 12);
+    const nomAppareil = texte(req.body?.nom, 60) || 'Appareil du patron';
+    const type = TYPES.includes(req.body?.type) ? req.body.type : 'telephone';
+    const [[resto]] = await pool.query('SELECT * FROM restaurants WHERE id = ?', [rid]);
+    if (!resto) throw new ErreurApi(400, 'Identifiant du restaurant ou code incorrect.', 'identifiants');
+    const cle = '__liaison_patron__';
+    const [[essai]] = await pool.query('SELECT echecs, bloque_jusqua FROM essais_pin WHERE restaurant_id = ? AND employe_id = ?', [rid, cle]);
+    if (essai?.bloque_jusqua && new Date(essai.bloque_jusqua) > new Date()) {
+      throw new ErreurApi(423, `Trop d’erreurs : réessayez dans ${Math.ceil((new Date(essai.bloque_jusqua) - new Date()) / 60_000)} min.`, 'bloque');
+    }
+    const e = etatAbonnement(resto);
+    if (accesCoupe(e)) throw erreurBlocage(e);
+    const patron = (await employesActifs(rid)).find((d) => d.donnees.role === 'admin' && d.donnees.actif !== false && pinCorrect(pin, d.donnees.pinVerif));
+    if (!patron) {
+      const echecs = (essai?.echecs ?? 0) + 1;
+      const bloque = echecs >= ESSAIS_MAX ? new Date(Date.now() + BLOCAGE_MIN * 60_000) : null;
+      await pool.query(
+        `INSERT INTO essais_pin (restaurant_id, employe_id, echecs, bloque_jusqua) VALUES (?, ?, ?, ?)
+         ON DUPLICATE KEY UPDATE echecs = VALUES(echecs), bloque_jusqua = VALUES(bloque_jusqua)`,
+        [rid, cle, bloque ? 0 : echecs, bloque],
+      );
+      throw new ErreurApi(401, 'Identifiant du restaurant ou code incorrect. Seul le patron (administrateur) peut faire la première connexion.', 'identifiants');
+    }
+    await pool.query('DELETE FROM essais_pin WHERE restaurant_id = ? AND employe_id = ?', [rid, cle]);
+    const jeton = nouveauJeton();
+    const id = crypto.randomUUID();
+    await pool.query('INSERT INTO appareils (id, restaurant_id, nom, type, admin, jeton_empreinte, roles) VALUES (?, ?, ?, ?, ?, ?, ?)', [
+      id, rid, nomAppareil, type, 1, empreinte(jeton), 'admin',
+    ]);
+    await ecrireServeur(pool, rid, [
+      { chemin: `appareils/${id}`, donnees: { nom: nomAppareil, type, admin: true, roles: ['admin'], revoque: false, lieLe: horodatage() } },
+      audit(rid, patron.donnees.nom, 'liaison_appareil', `${nomAppareil} (${type}) lié par le patron`),
+    ]);
+    res.json({
+      jeton,
+      appareil: { id, nom: nomAppareil, type, admin: true, roles: ['admin'] },
+      restaurant: { id: rid, nom: resto.nom },
+      identite: identitePublique(resto),
+      abonnement: await abonnementPublic(pool, resto),
+    });
+  });
+
+  // État de l'appareil : postes, identité du restaurant, abonnement.
+  // Toujours accessible (même accès coupé) pour afficher l'écran de blocage.
+  r.get('/appareil', appareilMemeBloque, async (req, res) => {
+    const [[resto]] = await pool.query('SELECT * FROM restaurants WHERE id = ?', [req.appareil.rid]);
+    const avecLogo = req.query.identite !== identitePublique(resto).version;
+    const identite = identitePublique(resto);
+    if (!avecLogo) delete identite.logo;
+    res.json({
+      appareil: req.appareil,
+      restaurant: { id: req.appareil.rid, nom: resto.nom },
+      identite,
+      abonnement: await abonnementPublic(pool, resto),
+      version: cfg.version,
+    });
   });
 
   // --- Connexion d'un employé par PIN (blocage après 5 erreurs).

@@ -152,7 +152,11 @@ Future<List<int>> rapportCompletPdf(RestoDb db, PeriodeRapport periode, {String 
   final gras = pw.Font.ttf(await rootBundle.load('assets/fonts/Inter-700.ttf'));
   final marque = pw.Font.ttf(await rootBundle.load('assets/fonts/Fraunces-700-normal.ttf'));
   final italique = pw.Font.ttf(await rootBundle.load('assets/fonts/Fraunces-600-italic.ttf'));
-  final logo = identite.logoAsset == null ? null : pw.MemoryImage((await rootBundle.load(identite.logoAsset!)).buffer.asUint8List());
+  final logo = identite.logoOctets != null
+      ? pw.MemoryImage(identite.logoOctets!)
+      : identite.logoAsset == null
+      ? null
+      : pw.MemoryImage((await rootBundle.load(identite.logoAsset!)).buffer.asUint8List());
 
   final vert = PdfColor.fromInt(identite.secondaire.toARGB32());
   final orange = PdfColor.fromInt(identite.principale.toARGB32());

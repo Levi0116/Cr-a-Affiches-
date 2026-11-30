@@ -268,7 +268,7 @@ class LogoResto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (identite.logoAsset != null) {
+    if (identite.logoOctets != null || identite.logoAsset != null) {
       return Container(
         width: taille,
         height: taille,
@@ -278,7 +278,11 @@ class LogoResto extends StatelessWidget {
           gradient: SweepGradient(colors: [identite.or, identite.accent, identite.principale, identite.or]),
           boxShadow: [BoxShadow(color: identite.principale.withValues(alpha: 0.35), blurRadius: taille * 0.25)],
         ),
-        child: ClipOval(child: Image.asset(identite.logoAsset!, fit: BoxFit.cover)),
+        child: ClipOval(
+          child: identite.logoOctets != null
+              ? ColoredBox(color: Colors.white, child: Image.memory(identite.logoOctets!, fit: BoxFit.contain))
+              : Image.asset(identite.logoAsset!, fit: BoxFit.cover),
+        ),
       );
     }
     return SizedBox(
