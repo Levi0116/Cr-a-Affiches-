@@ -21,7 +21,7 @@ export const P = {
 export const BPM_PROMO = 124;
 /** Durée d'un temps et d'une mesure, en images. */
 export const TEMPS_PROMO = (60 / BPM_PROMO) * FPS;
-const MP = (mesures: number) => Math.round(mesures * 4 * TEMPS_PROMO);
+export const MP = (mesures: number) => Math.round(mesures * 4 * TEMPS_PROMO);
 
 /** Durées des scènes, calées sur les mesures de la musique (voir scripts/musique_promo.py). */
 export const DUREES_PROMO = {
@@ -40,3 +40,18 @@ export const DUREES_PROMO = {
   appel: MP(58) - MP(53),
 };
 export const DUREE_PROMO = Object.values(DUREES_PROMO).reduce((a, b) => a + b, 0);
+
+/** Version courte pour les diffusions WhatsApp (1 min 29) : l'essentiel, dans l'ordre. */
+export const DUREES_WHATSAPP: { cle: keyof typeof DUREES_PROMO; duree: number }[] = [
+  { cle: "accroche", duree: MP(5) },
+  { cle: "probleme", duree: MP(6) }, // les 4 situations, sans le récapitulatif
+  { cle: "revelation", duree: MP(4) },
+  { cle: "serveuse", duree: MP(5) },
+  { cle: "caisse", duree: MP(5) },
+  { cle: "patron", duree: MP(5) },
+  { cle: "fonctionnalites", duree: MP(4) },
+  { cle: "offre", duree: MP(4) },
+  { cle: "distance", duree: MP(3) },
+  { cle: "appel", duree: MP(5) },
+];
+export const DUREE_WHATSAPP = DUREES_WHATSAPP.reduce((a, b) => a + b.duree, 0);

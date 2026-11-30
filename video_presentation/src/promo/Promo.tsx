@@ -76,9 +76,9 @@ export const Promo: React.FC = () => {
   );
 };
 
-export const MusiquePromo: React.FC = () => (
+export const MusiquePromo: React.FC<{ fichier?: string; duree?: number }> = ({ fichier = "musique-promo.wav", duree = DUREE_PROMO }) => (
       <Audio
-        src={staticFile("audio/musique-promo.wav")}
-        volume={(fr) => interpolate(fr, [0, 10, DUREE_PROMO - 50, DUREE_PROMO], [0, 0.8, 0.8, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })}
+        src={staticFile(`audio/${fichier}`)}
+        volume={(fr) => interpolate(fr, [0, 10, duree - 50, duree], [0, 0.8, 0.8, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })}
       />
 );

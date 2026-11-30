@@ -19,10 +19,21 @@ BPM = 124
 TEMPS = 60 / BPM
 DOUBLE = TEMPS / 4  # double-croche
 MESURE = 4 * TEMPS
-NB_MESURES = 58
-# Débuts de scène (en mesures) — doivent correspondre à DUREES_PROMO.
-COUPES = [5, 13, 17, 22, 27, 30, 35, 39, 43, 47, 50, 53]
-DROP = 13
+# WHATSAPP=1 : version courte (1 min 29) pour les diffusions WhatsApp.
+WHATSAPP = os.environ.get('WHATSAPP') == '1'
+# Débuts de scène (en mesures) — doivent correspondre aux durées des scènes.
+if WHATSAPP:
+    NB_MESURES = 46
+    COUPES = [5, 11, 15, 20, 25, 30, 34, 38, 41]
+    DROP = 11
+    FIN_GROOVE = 42
+    FICHIER = 'musique-whatsapp.wav'
+else:
+    NB_MESURES = 58
+    COUPES = [5, 13, 17, 22, 27, 30, 35, 39, 43, 47, 50, 53]
+    DROP = 13
+    FIN_GROOVE = 54
+    FICHIER = 'musique-promo.wav'
 DUREE = NB_MESURES * MESURE + 3.0
 N = int(DUREE * SR)
 G = np.zeros((N, 2))
@@ -181,13 +192,13 @@ CONGAS = [(3, 0), (7, 1), (10, 0), (11, 1), (15, 0)]
 def section(m):
     if m < 5:
         return 'accroche'
-    if m < 11:
+    if m < DROP - 2:
         return 'tension'
-    if m < 13:
+    if m < DROP:
         return 'montee'
-    if m < 54:
+    if m < FIN_GROOVE:
         return 'groove'
-    if m < 57:
+    if m < NB_MESURES - 1:
         return 'final'
     return 'fin'
 
@@ -205,7 +216,7 @@ for m in range(NB_MESURES):
 
     # Grosse caisse : quatre temps (en tension, seulement le 1er temps).
     for k in range(4):
-        if pleine or (sec == 'montee' and m == 12) or (sec == 'tension' and k == 0):
+        if pleine or (sec == 'montee' and m == DROP - 1) or (sec == 'tension' and k == 0):
             kc = grosse_caisse()
             poser(kc, t0 + k * TEMPS, vol=1.0 if pleine else 0.7)
             i = int((t0 + k * TEMPS) * SR)
@@ -244,13 +255,13 @@ for m in range(NB_MESURES):
             poser(log_drum(racine - 12, TEMPS * 0.6), t0 + k * TEMPS, vol=0.45)
         for k in range(8):
             poser(charleston(), t0 + k * TEMPS / 2, vol=0.45, pan=0.5 if k % 2 else -0.5)
-        if m >= 9:
+        if m >= DROP - 4:
             for pos, n in CONGAS:
                 poser(conga(60 + n * 5), t0 + pos * DOUBLE, vol=0.35)
 
 # Montée vers le drop + roulement
-poser(montee(2 * MESURE), 11 * MESURE, vol=0.7)
-poser(roulement(2 * MESURE - DOUBLE), 11 * MESURE, vol=0.55)
+poser(montee(2 * MESURE), (DROP - 2) * MESURE, vol=0.7)
+poser(roulement(2 * MESURE - DOUBLE), (DROP - 2) * MESURE, vol=0.55)
 # Petite montée à la fin de l'accroche
 poser(montee(MESURE), 4 * MESURE, vol=0.45)
 # Impacts sur chaque coupe (plus fort sur le drop)
@@ -277,7 +288,7 @@ G[fin:] *= np.linspace(1, 0, N - fin)[:, None]
 
 x = np.tanh(G / (np.max(np.abs(G)) or 1) * 1.4)
 x = x / np.max(np.abs(x)) * 0.92
-with wave.open(os.path.join(OUT, 'musique-promo.wav'), 'wb') as w:
+with wave.open(os.path.join(OUT, FICHIER), 'wb') as w:
     w.setnchannels(2)
     w.setsampwidth(2)
     w.setframerate(SR)

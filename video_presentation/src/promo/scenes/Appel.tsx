@@ -49,7 +49,7 @@ export const Appel: React.FC = () => {
         })}
       </div>
       <div style={{ position: "absolute", left: 0, right: 0, bottom: V ? 130 : 60, padding: V ? "0 80px" : 0, lineHeight: 1.35, textAlign: "center", fontFamily: TEXTE, fontWeight: 600, fontSize: V ? 38 : 34, color: P.or, opacity: entre(f, 130, 14) }}>
-        Hébergement + domaine inclus
+        À votre nom · Hébergement + domaine inclus
       </div>
       <AbsoluteFill style={{ background: "#000", opacity: noir }} />
       <Son nom="pop" a={6} volume={0.5} />

@@ -1,13 +1,14 @@
 import React from "react";
 import { AbsoluteFill, Series, interpolate, spring, useCurrentFrame } from "remotion";
 import { FormatFournisseur } from "../composants/Format";
-import { DEBUTS, MusiquePromo, ORDRE_PROMO, Volet } from "./Promo";
-import { DUREES_PROMO, P, TEMPS_PROMO } from "./theme";
+import { MusiquePromo, ORDRE_PROMO, Volet } from "./Promo";
+import { DUREES_PROMO, DUREES_WHATSAPP, DUREE_WHATSAPP, P, TEMPS_PROMO } from "./theme";
 import { FPS } from "../theme";
 
 const PORTRAIT = { portrait: true, sons: true, habillage: "normal", cible: null } as const;
-const COUPES = DEBUTS.slice(1);
-const DROP = DEBUTS[ORDRE_PROMO.findIndex((o) => o.cle === "revelation")];
+type Plan = { cle: keyof typeof DUREES_PROMO; duree: number }[];
+const debuts = (plan: Plan) => plan.reduce<number[]>((acc, p, i) => [...acc, i === 0 ? 0 : acc[i - 1] + plan[i - 1].duree], []);
+const scene = (cle: keyof typeof DUREES_PROMO) => ORDRE_PROMO.find((o) => o.cle === cle)!.C;
 
 /** Entrée « coup de poing » de chaque scène : léger zoom arrière rebondi. */
 const Punch: React.FC<{ children: React.ReactNode; force?: number }> = ({ children, force = 1 }) => {
@@ -55,13 +56,12 @@ const Rayons: React.FC<{ f: number }> = ({ f }) => {
   );
 };
 
-/**
- * Vidéo publicitaire MonRestoDjaz au format portrait (stories, Reels, TikTok,
- * statut WhatsApp). Chaque scène a sa mise en page verticale ; une couche
- * d'effets rythmés (124 BPM) dynamise l'ensemble.
- */
-export const PromoPortrait: React.FC = () => {
+/** Montage vertical : scènes, couche d'effets rythmés (124 BPM) et musique. */
+const MontageVertical: React.FC<{ plan: Plan; musique: string; duree: number }> = ({ plan, musique, duree }) => {
   const f = useCurrentFrame();
+  const DEBUTS = debuts(plan);
+  const COUPES = DEBUTS.slice(1);
+  const DROP = DEBUTS[plan.findIndex((o) => o.cle === "revelation")];
   // Pulsation sur chaque temps de la musique, plus forte après le drop.
   const t = (f % TEMPS_PROMO) / TEMPS_PROMO;
   const actif = f >= DROP ? 1 : f < DEBUTS[1] ? 0.6 : 0.25;
@@ -75,21 +75,34 @@ export const PromoPortrait: React.FC = () => {
       <AbsoluteFill style={{ background: P.nuit, overflow: "hidden" }}>
         <AbsoluteFill style={{ transform: `translate(${dx}px, ${dy}px) scale(${pulse})` }}>
           <Series>
-            {ORDRE_PROMO.map(({ cle, C }) => (
-              <Series.Sequence key={cle} durationInFrames={DUREES_PROMO[cle]} name={cle}>
-                <Punch force={cle === "revelation" ? 1.6 : 1}>
-                  <C />
-                </Punch>
-              </Series.Sequence>
-            ))}
+            {plan.map(({ cle, duree: d }) => {
+              const C = scene(cle);
+              return (
+                <Series.Sequence key={cle} durationInFrames={d} name={cle}>
+                  <Punch force={cle === "revelation" ? 1.6 : 1}>
+                    <C />
+                  </Punch>
+                </Series.Sequence>
+              );
+            })}
           </Series>
         </AbsoluteFill>
         <Rayons f={f} />
         {COUPES.map((c, i) =>
           c === DROP ? <Flash key={c} f={f} coupe={c} force={1} /> : i % 3 === 0 ? <Volet key={c} f={f} coupe={c} /> : i % 3 === 1 ? <Iris key={c} f={f} coupe={c} /> : <Flash key={c} f={f} coupe={c} force={0.6} />,
         )}
-        <MusiquePromo />
+        <MusiquePromo fichier={musique} duree={duree} />
       </AbsoluteFill>
     </FormatFournisseur>
   );
 };
+
+const PLAN_COMPLET: Plan = ORDRE_PROMO.map(({ cle }) => ({ cle, duree: DUREES_PROMO[cle] }));
+
+/** Vidéo publicitaire MonRestoDjaz au format portrait (stories, Reels, TikTok). */
+export const PromoPortrait: React.FC = () => (
+  <MontageVertical plan={PLAN_COMPLET} musique="musique-promo.wav" duree={PLAN_COMPLET.reduce((a, b) => a + b.duree, 0)} />
+);
+
+/** Version courte (1 min 29) pour les diffusions WhatsApp. */
+export const PromoWhatsApp: React.FC = () => <MontageVertical plan={DUREES_WHATSAPP} musique="musique-whatsapp.wav" duree={DUREE_WHATSAPP} />;
