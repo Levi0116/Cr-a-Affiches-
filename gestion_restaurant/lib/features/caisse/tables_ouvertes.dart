@@ -592,10 +592,13 @@ class _Actions extends ConsumerWidget {
                     Expanded(
                       child: _BoutonSecondaire(
                         icone: Icons.receipt_long_rounded,
-                        texte: 'Pré-addition',
+                        texte: s.additionImprimee ? 'Réimprimer l’addition' : 'Imprimer l’addition',
                         onTap: r == null
                             ? null
-                            : () => imprimer(context, ticketPreAddition(r, s, aFacturer, totaux.total)),
+                            : () async {
+                                await imprimer(context, ticketAdditionSession(r, s, aFacturer));
+                                if (!s.additionImprimee) await ref.read(caisseServiceProvider).noterAdditionImprimee(s.id);
+                              },
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -1001,17 +1004,23 @@ class CarteFacture extends ConsumerWidget {
       afficherMessage(context, 'Ouvrez d’abord la caisse (onglet Journée)', erreur: true);
       return;
     }
-    final recu = await demanderEncaissement(
+    final paiement = await demanderPaiement(
       context,
       aPayer: f.total,
       titre: 'Encaisser ${f.numero}',
       sousTitre: 'Table ${f.numeroTable}${f.partie != null ? ' · part ${f.partie}' : ''}',
     );
-    if (recu == null || !context.mounted) return;
+    if (paiement == null || !context.mounted) return;
     final caisse = ref.read(caisseServiceProvider);
     final monnaie = await essayer(
       context,
-      () => caisse.encaisser(caissier: ref.read(acteurProvider)!, facture: f, montantRecu: recu, journee: journee!),
+      () => caisse.encaisser(
+        caissier: ref.read(acteurProvider)!,
+        facture: f,
+        montantRecu: paiement.recu,
+        moyenPaiement: paiement.moyen,
+        journee: journee!,
+      ),
     );
     if (monnaie == null || !context.mounted) return;
     showStamp(context, 'PAYÉE');

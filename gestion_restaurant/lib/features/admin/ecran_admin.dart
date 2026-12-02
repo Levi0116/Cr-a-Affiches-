@@ -1692,6 +1692,7 @@ class _ParametresState extends ConsumerState<_Parametres> {
   Restaurant? _r;
   final _c = <String, TextEditingController>{};
   bool _tva = false;
+  int _largeur = 0;
 
   TextEditingController _ctrl(String k, String v) => _c.putIfAbsent(k, () => TextEditingController(text: v));
 
@@ -1699,7 +1700,10 @@ class _ParametresState extends ConsumerState<_Parametres> {
   Widget build(BuildContext context) {
     final r = _r ??= ref.watch(restaurantProvider).value;
     if (r == null) return const Chargement();
-    if (_c.isEmpty) _tva = r.soumisTva;
+    if (_c.isEmpty) {
+      _tva = r.soumisTva;
+      _largeur = r.largeurTicket;
+    }
     Widget champ(String k, String label, String v, {bool nombre = false}) => Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: TextField(
@@ -1730,6 +1734,26 @@ class _ParametresState extends ConsumerState<_Parametres> {
         ),
         if (_tva) champ('tva', 'Taux de TVA (%)', '${r.tauxTva}', nombre: true),
         const SizedBox(height: 8),
+        Text('Papier de l’imprimante de caisse', style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 6),
+        SegmentedButton<int>(
+          segments: const [
+            ButtonSegment(value: 0, label: Text('Automatique'), icon: Icon(Icons.auto_awesome_rounded)),
+            ButtonSegment(value: 80, label: Text('80 mm')),
+            ButtonSegment(value: 58, label: Text('58 mm')),
+          ],
+          selected: {_largeur},
+          onSelectionChanged: (v) => setState(() => _largeur = v.first),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 6, bottom: 8),
+          child: Text(
+            _largeur == 0
+                ? 'L’addition et la facture s’adaptent toutes seules au rouleau de l’imprimante (58 ou 80 mm).'
+                : 'Tickets mis en page pour un rouleau de $_largeur mm.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ),
         FilledButton(
           onPressed: () => essayer(
             context,
@@ -1748,6 +1772,7 @@ class _ParametresState extends ConsumerState<_Parametres> {
                     deconnexionMinutes: int.tryParse(_c['deconnexion']!.text) ?? 5,
                     soumisTva: _tva,
                     tauxTva: double.tryParse(_c['tva']?.text.replaceAll(',', '.') ?? '') ?? r.tauxTva,
+                    largeurTicket: _largeur,
                   ),
                 ),
             succes: 'Paramètres enregistrés',

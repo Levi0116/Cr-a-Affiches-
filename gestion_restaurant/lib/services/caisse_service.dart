@@ -160,6 +160,7 @@ class CaisseService {
     required Facture facture,
     required int montantRecu,
     required JourneeCaisse journee,
+    String moyenPaiement = 'Espèces',
   }) async {
     if (journee.verrouillee) throw ErreurMetier('La caisse est clôturée');
     if (facture.statut != StatutFacture.emise) {
@@ -171,6 +172,7 @@ class CaisseService {
       'statut': StatutFacture.payee.name,
       'montantRecu': montantRecu,
       'monnaieRendue': monnaie,
+      'moyenPaiement': moyenPaiement,
       'payeeLe': Timestamp.now(),
       'idJournee': journee.id,
     });
@@ -182,6 +184,7 @@ class CaisseService {
       'montant': facture.total,
       'montantRecu': montantRecu,
       'monnaieRendue': monnaie,
+      'moyenPaiement': moyenPaiement,
       'caissier': caissier.nom,
       'idJournee': journee.id,
     });
@@ -284,6 +287,14 @@ class CaisseService {
     if (s.idTable != null) {
       b.update(db.tables.doc(s.idTable), {'statut': StatutTable.libre.name, 'idSession': null});
     }
+  }
+
+  /// Addition imprimée à la caisse : notée sur la table pour qu'une autre
+  /// caisse ne l'imprime pas une deuxième fois automatiquement.
+  Future<void> noterAdditionImprimee(String idSession) async {
+    final b = db.fs.batch();
+    b.update(db.sessions.doc(idSession), {'additionImprimeeLe': Timestamp.now()});
+    await db.envoyerSansBloquer(b);
   }
 
   /// Réimpression : tracée dans le journal, ticket marqué « DUPLICATA ».

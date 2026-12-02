@@ -3,13 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/modeles.dart';
+import '../../services/ticket.dart';
 import '../../state/providers.dart';
 import '../../theme/animated_widgets.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/identite.dart';
 import '../../theme/motif.dart';
 import '../../widgets/barre_etat.dart';
-import '../../widgets/panneaux.dart';
+import 'commun_caisse.dart';
 import 'factures_ardoises.dart';
 import 'journee_caisse.dart';
 import 'tables_ouvertes.dart';
@@ -37,6 +38,42 @@ class _EcranCaisseState extends ConsumerState<EcranCaisse> {
   _Section _section = _Section.tables;
   String? _selection;
 
+  /// Additions déjà envoyées à l'imprimante par cet appareil.
+  final _additionsImprimees = <String>{};
+
+  /// Appareil qui tient la caisse (ordinateur, tablette ou téléphone) : il
+  /// imprime lui-même les additions. Le téléphone du patron, qui peut aussi
+  /// ouvrir la caisse, n'imprime pas automatiquement.
+  bool get _appareilDeCaisse {
+    final a = ref.read(serveurAppareilsProvider);
+    final postes = a.postes;
+    return postes == null ? !a.appareilAdmin : postes.contains(Role.caissier);
+  }
+
+  /// Dès qu'une serveuse demande l'addition, la caisse imprime l'addition de
+  /// la table (toutes les consommations, lisibles par le client). La
+  /// serveuse la remet au client ; la facture sortira après le paiement.
+  Future<void> _imprimerAdditionsDemandees(List<SessionTable> sessions) async {
+    final aImprimer = sessions
+        .where((s) => s.statut == StatutSession.addition && !s.additionImprimee && !_additionsImprimees.contains(s.id))
+        .toList();
+    if (aImprimer.isEmpty || !_appareilDeCaisse) return;
+    final resto = ref.read(restaurantProvider).value;
+    if (resto == null) return;
+    final caisse = ref.read(caisseServiceProvider);
+    for (final s in aImprimer) {
+      _additionsImprimees.add(s.id);
+      try {
+        final lignes = await caisse.lignesSession(s.id);
+        if (!mounted) return;
+        await imprimer(context, ticketAdditionSession(resto, s, lignes));
+        await caisse.noterAdditionImprimee(s.id);
+      } catch (_) {
+        // L'addition reste imprimable à la main depuis la fiche de la table.
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     // Alerte sonore discrète quand une nouvelle addition est demandée.
@@ -47,6 +84,7 @@ class _EcranCaisseState extends ConsumerState<EcranCaisse> {
         SystemSound.play(SystemSoundType.alert);
         HapticFeedback.mediumImpact();
       }
+      _imprimerAdditionsDemandees(apres.value ?? const []);
     });
     final p = context.pal;
     final corps = switch (_section) {

@@ -2,6 +2,13 @@
 
 Format : `majeure.mineure.correctif` (section 9.1 du cahier des charges). La version de l'application est dans `pubspec.yaml` ; la version proposée aux appareils se règle dans `serveur/.env` (`VERSION_DERNIERE`, `VERSION_MINIMALE`).
 
+## Addition et facture à la caisse
+
+- **Addition imprimée automatiquement** à la caisse dès que la serveuse la demande. Elle reprend toutes les consommations de la table, avec les articles identiques regroupés et le total à payer en gros. Elle est lisible par le client et porte la mention « n'est pas une facture ».
+- **Facture complète après paiement** : moyen de paiement (espèces, Wave, Orange Money, MTN MoMo, Moov Money, carte), montant reçu, monnaie rendue, heure du paiement, caissière.
+- **Tickets 58 mm et 80 mm** : adaptation automatique à la largeur du rouleau. On peut aussi forcer 58 mm ou 80 mm dans Paramètres.
+- **Caisse sur ordinateur, tablette ou téléphone** : impression en un geste sur Android (service RawBT), sans clic sur ordinateur (`--kiosk-printing`). Voir `GUIDE_IMPRESSION_CAISSE.md`.
+
 ## 2.0.0 — PWA, serveur Node.js + MySQL, refonte « Signature Amani »
 
 ### Architecture

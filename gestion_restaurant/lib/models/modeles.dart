@@ -37,6 +37,11 @@ class Restaurant {
   final int deconnexionMinutes;
   final String logoUrl;
 
+  /// Largeur du papier de l'imprimante de caisse : 0 = automatique (le
+  /// ticket suit le papier de l'imprimante), 80 = forcer 80 mm, 58 = forcer
+  /// 58 mm (petite imprimante, souvent avec tablette ou téléphone).
+  final int largeurTicket;
+
   const Restaurant({
     required this.id,
     required this.nom,
@@ -48,6 +53,7 @@ class Restaurant {
     this.tauxTva = 18,
     this.deconnexionMinutes = 5,
     this.logoUrl = '',
+    this.largeurTicket = 0,
   });
 
   double get tauxTvaEffectif => soumisTva ? tauxTva : 0;
@@ -65,6 +71,7 @@ class Restaurant {
       tauxTva: m['tauxTva'] == null ? 18 : _dbl(m['tauxTva']),
       deconnexionMinutes: m['deconnexionMinutes'] == null ? 5 : _int(m['deconnexionMinutes']),
       logoUrl: m['logoUrl'] as String? ?? '',
+      largeurTicket: const [58, 80].contains(_int(m['largeurTicket'])) ? _int(m['largeurTicket']) : 0,
     );
   }
 
@@ -78,6 +85,7 @@ class Restaurant {
     'tauxTva': tauxTva,
     'deconnexionMinutes': deconnexionMinutes,
     'logoUrl': logoUrl,
+    'largeurTicket': largeurTicket,
   };
 }
 
@@ -332,6 +340,9 @@ class SessionTable {
   final bool aEmporter;
   final Remise? remise;
   final List<String> idsFactures;
+
+  /// Addition déjà imprimée à la caisse (impression automatique faite une fois).
+  final bool additionImprimee;
   const SessionTable({
     required this.id,
     required this.idTable,
@@ -346,6 +357,7 @@ class SessionTable {
     this.aEmporter = false,
     this.remise,
     this.idsFactures = const [],
+    this.additionImprimee = false,
   });
 
   bool get enCours =>
@@ -367,6 +379,7 @@ class SessionTable {
       aEmporter: m['aEmporter'] as bool? ?? false,
       remise: Remise.fromMap(m['remise']),
       idsFactures: List<String>.from(m['idsFactures'] as List? ?? const []),
+      additionImprimee: m['additionImprimeeLe'] != null,
     );
   }
 }
@@ -475,6 +488,10 @@ class Facture {
   final String? idArdoise;
   final int nbImpressions;
   final String? partie; // « 1/3 » pour un partage
+
+  /// Moyen de paiement (Espèces, Wave, Orange Money…) et date du paiement.
+  final String? moyenPaiement;
+  final DateTime? payeeLe;
   const Facture({
     required this.id,
     required this.numero,
@@ -495,6 +512,8 @@ class Facture {
     this.idArdoise,
     this.nbImpressions = 0,
     this.partie,
+    this.moyenPaiement,
+    this.payeeLe,
   });
 
   factory Facture.fromDoc(DocumentSnapshot<Map<String, dynamic>> d) {
@@ -523,6 +542,8 @@ class Facture {
       idArdoise: m['idArdoise'] as String?,
       nbImpressions: _int(m['nbImpressions']),
       partie: m['partie'] as String?,
+      moyenPaiement: m['moyenPaiement'] as String?,
+      payeeLe: m['payeeLe'] == null ? null : _date(m['payeeLe']),
     );
   }
 }

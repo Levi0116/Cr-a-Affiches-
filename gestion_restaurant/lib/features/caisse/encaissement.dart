@@ -25,7 +25,33 @@ Future<int?> demanderEncaissement(
   String? sousTitre,
   bool partiel = false,
   String libelleBouton = 'Valider le paiement',
-}) => showGeneralDialog<int>(
+}) async {
+  final r = await _ouvrir(context, aPayer: aPayer, titre: titre, sousTitre: sousTitre, partiel: partiel, libelleBouton: libelleBouton, avecMoyen: false);
+  return r?.recu;
+}
+
+/// Moyens de paiement proposés à la caisse (imprimés sur la facture).
+const moyensPaiement = ['Espèces', 'Wave', 'Orange Money', 'MTN MoMo', 'Moov Money', 'Carte bancaire'];
+
+/// Paiement d'une facture : moyen de paiement + montant reçu.
+/// En espèces, le montant reçu et la monnaie sont saisis ; avec un paiement
+/// mobile ou par carte, le montant est exact (pas de monnaie à rendre).
+Future<({int recu, String moyen})?> demanderPaiement(
+  BuildContext context, {
+  required int aPayer,
+  String titre = 'Encaissement',
+  String? sousTitre,
+}) => _ouvrir(context, aPayer: aPayer, titre: titre, sousTitre: sousTitre, partiel: false, libelleBouton: 'Valider le paiement', avecMoyen: true);
+
+Future<({int recu, String moyen})?> _ouvrir(
+  BuildContext context, {
+  required int aPayer,
+  required String titre,
+  String? sousTitre,
+  required bool partiel,
+  required String libelleBouton,
+  required bool avecMoyen,
+}) => showGeneralDialog<({int recu, String moyen})>(
   context: context,
   // Pas de fermeture par un tap à côté : la saisie serait perdue.
   // Fermeture par la croix ou la touche Échap.
@@ -39,6 +65,7 @@ Future<int?> demanderEncaissement(
     sousTitre: sousTitre,
     partiel: partiel,
     libelleBouton: libelleBouton,
+    avecMoyen: avecMoyen,
   ),
   transitionBuilder: (_, a, _, child) {
     final c = CurvedAnimation(parent: a, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
@@ -55,12 +82,14 @@ class _PaveEncaissement extends StatefulWidget {
   final String? sousTitre;
   final bool partiel;
   final String libelleBouton;
+  final bool avecMoyen;
   const _PaveEncaissement({
     required this.aPayer,
     required this.titre,
     required this.sousTitre,
     required this.partiel,
     required this.libelleBouton,
+    this.avecMoyen = false,
   });
 
   @override
@@ -69,7 +98,16 @@ class _PaveEncaissement extends StatefulWidget {
 
 class _PaveEncaissementState extends State<_PaveEncaissement> {
   int _recu = 0;
+  String _moyen = moyensPaiement.first;
   final _focus = FocusNode();
+
+  bool get _especes => _moyen == 'Espèces';
+
+  void _choisirMoyen(String m) => setState(() {
+    _moyen = m;
+    // Paiement mobile ou carte : montant exact, rien à rendre.
+    if (m != 'Espèces') _recu = widget.aPayer;
+  });
 
   @override
   void dispose() {
@@ -92,7 +130,7 @@ class _PaveEncaissementState extends State<_PaveEncaissement> {
   void _valider() {
     if (!_valide) return;
     HapticFeedback.mediumImpact();
-    Navigator.pop(context, _recu);
+    Navigator.pop(context, (recu: _recu, moyen: _moyen));
   }
 
   KeyEventResult _clavier(FocusNode _, KeyEvent e) {
@@ -126,6 +164,24 @@ class _PaveEncaissementState extends State<_PaveEncaissement> {
     final suffisant = monnaie >= 0;
 
     final resume = _Resume(aPayer: widget.aPayer, recu: _recu, monnaie: monnaie, partiel: widget.partiel);
+    final moyens = !widget.avecMoyen
+        ? null
+        : Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final m in moyensPaiement)
+                ChoiceChip(
+                  label: Text(m),
+                  selected: _moyen == m,
+                  onSelected: (_) => _choisirMoyen(m),
+                  avatar: Icon(
+                    m == 'Espèces' ? Icons.payments_rounded : (m == 'Carte bancaire' ? Icons.credit_card_rounded : Icons.phone_android_rounded),
+                    size: 18,
+                  ),
+                ),
+            ],
+          );
     final billets = _Billets(aPayer: widget.aPayer, onAjouter: _ajouter, onPoser: _poser, onEffacer: () => _poser(0));
     final pave = _Pave(onChiffre: _chiffre, onEffacer: _effacerUn);
     final bouton = GradientActionButton(
@@ -185,19 +241,21 @@ class _PaveEncaissementState extends State<_PaveEncaissement> {
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [resume, const SizedBox(height: 16), billets],
+                                children: [
+                                  if (moyens != null) ...[moyens, const SizedBox(height: 14)],
+                                  resume,
+                                  if (_especes) ...[const SizedBox(height: 16), billets],
+                                ],
                               ),
                             ),
                             const SizedBox(width: 20),
-                            SizedBox(width: 330, child: Column(children: [pave, const SizedBox(height: 14), bouton])),
+                            SizedBox(width: 330, child: Column(children: [if (_especes) ...[pave, const SizedBox(height: 14)], bouton])),
                           ],
                         )
                       else ...[
+                        if (moyens != null) ...[moyens, const SizedBox(height: 14)],
                         resume,
-                        const SizedBox(height: 14),
-                        billets,
-                        const SizedBox(height: 14),
-                        pave,
+                        if (_especes) ...[const SizedBox(height: 14), billets, const SizedBox(height: 14), pave],
                         const SizedBox(height: 14),
                         bouton,
                       ],

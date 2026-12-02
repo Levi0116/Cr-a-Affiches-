@@ -68,7 +68,9 @@
 ## H. Matériel et charge (phases 10.4 et 10.5)
 
 - [ ] Soirée simulée : 3 tablettes, environ 100 commandes, sans ralentissement ni erreur de calcul.
-- [ ] L'imprimante thermique imprime tickets, pré-additions et clôture lisiblement.
+- [ ] L'imprimante thermique imprime additions, factures et clôture lisiblement.
+- [ ] Une addition demandée par la serveuse sort toute seule à la caisse, avec toutes les consommations de la table.
+- [ ] La facture indique le moyen de paiement, le montant reçu et la monnaie rendue.
 
 ---
 

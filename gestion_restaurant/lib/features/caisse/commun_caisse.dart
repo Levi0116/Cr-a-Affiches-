@@ -8,11 +8,11 @@ import 'comptage.dart';
 
 export '../../widgets/panneaux.dart';
 
-/// Imprime un ticket ; sur tablette (sans imprimante), prévient.
+/// Imprime un ticket depuis la caisse (ordinateur, tablette ou téléphone).
 Future<void> imprimer(BuildContext context, String html) async {
   final ok = await imprimerHtml(html);
   if (!ok && context.mounted) {
-    afficherMessage(context, 'Impression disponible sur l’ordinateur de la caisse');
+    afficherMessage(context, 'Impression indisponible sur cet appareil');
   }
 }
 

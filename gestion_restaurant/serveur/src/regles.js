@@ -67,7 +67,7 @@ export function refus({ segments, avant, apres, admin }) {
       if (creation) return null;
       if (seulement(modifies, ['nbImpressions'])) return null;
       return avant.statut === 'emise' &&
-        seulement(modifies, ['statut', 'montantRecu', 'monnaieRendue', 'payeeLe', 'idJournee', 'idArdoise', 'nbImpressions'])
+        seulement(modifies, ['statut', 'montantRecu', 'monnaieRendue', 'moyenPaiement', 'payeeLe', 'idJournee', 'idArdoise', 'nbImpressions'])
         ? null
         : 'une facture réglée ne se modifie pas (faire un avoir)';
     case 'avoirs':
